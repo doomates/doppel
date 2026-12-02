@@ -49,12 +49,15 @@ export function createCalendarI18n(input?: CalendarLocale): CalendarI18n {
     intlLocale,
     t(message, values) {
       const template =
-        language === "zh-CN" && Object.hasOwn(zhCNMessages, message)
+        language === "zh-CN" &&
+        Object.prototype.hasOwnProperty.call(zhCNMessages, message)
           ? zhCNMessages[message]
           : message;
       if (!values) return template;
       return template.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
-        Object.hasOwn(values, key) ? String(values[key]) : placeholder,
+        Object.prototype.hasOwnProperty.call(values, key)
+          ? String(values[key])
+          : placeholder,
       );
     },
   };

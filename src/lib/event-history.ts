@@ -11,6 +11,7 @@ import type {
   VisibleRange,
 } from "@/components/calendar-types";
 import { getSpokenTitle } from "@/lib/event-utils";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 
 /** Undo steps kept; past it, the oldest are dropped first */
 export const EVENT_HISTORY_LIMIT = 100;
@@ -24,25 +25,37 @@ export const EVENT_HISTORY_MERGE_MS = 1000;
 /** A history with nothing to undo or redo */
 export const EMPTY_EVENT_HISTORY: EventHistory = { past: [], future: [] };
 
-/** How each action's announcement starts: "Deleted Team sync" */
+/** The announcements for actions on one event */
 const ACTION_ANNOUNCEMENTS: Record<EventHistoryAction | "copy", string> = {
-  create: "Created",
-  edit: "Changed",
-  delete: "Deleted",
-  cut: "Cut",
-  copy: "Copied",
-  duplicate: "Duplicated",
-  paste: "Pasted",
+  create: "Created {title}",
+  edit: "Changed {title}",
+  delete: "Deleted {title}",
+  cut: "Cut {title}",
+  copy: "Copied {title}",
+  duplicate: "Duplicated {title}",
+  paste: "Pasted {title}",
 };
 
-/** How undo and redo name each action: "Undid deleting Team sync" */
-const ACTION_NAMES: Record<EventHistoryAction, string> = {
-  create: "creating",
-  edit: "editing",
-  delete: "deleting",
-  cut: "cutting",
-  duplicate: "duplicating",
-  paste: "pasting",
+const HISTORY_ANNOUNCEMENTS: Record<
+  "undo" | "redo",
+  Record<EventHistoryAction, string>
+> = {
+  undo: {
+    create: "Undid creating {title}",
+    edit: "Undid editing {title}",
+    delete: "Undid deleting {title}",
+    cut: "Undid cutting {title}",
+    duplicate: "Undid duplicating {title}",
+    paste: "Undid pasting {title}",
+  },
+  redo: {
+    create: "Redid creating {title}",
+    edit: "Redid editing {title}",
+    delete: "Redid deleting {title}",
+    cut: "Redid cutting {title}",
+    duplicate: "Redid duplicating {title}",
+    paste: "Redid pasting {title}",
+  },
 };
 
 /** First line of the notice each action shows, as Notion Calendar's toasts word it */
@@ -240,20 +253,27 @@ export function getPastedEventTimes(
 export function describeEventAction(
   action: EventHistoryAction | "copy",
   event: CalendarEvent,
+  locale?: CalendarLocale,
 ): string {
-  return `${ACTION_ANNOUNCEMENTS[action]} ${getSpokenTitle(event)}`;
+  const { t } = createCalendarI18n(locale);
+  return t(ACTION_ANNOUNCEMENTS[action], {
+    title: getSpokenTitle(event, locale),
+  });
 }
 
 /** What to announce after undo or redo: "Undid deleting Team sync" */
 export function describeHistoryStep(
   entry: EventHistoryEntry,
   direction: "undo" | "redo",
+  locale?: CalendarLocale,
 ): string {
-  const verb = direction === "undo" ? "Undid" : "Redid";
+  const { t } = createCalendarI18n(locale);
   const [change] = entry.changes;
   const event = change ? (change.after ?? change.before) : null;
-  if (!event) return verb;
-  return `${verb} ${ACTION_NAMES[entry.action]} ${getSpokenTitle(event)}`;
+  if (!event) return t(direction === "undo" ? "Undid" : "Redid");
+  return t(HISTORY_ANNOUNCEMENTS[direction][entry.action], {
+    title: getSpokenTitle(event, locale),
+  });
 }
 
 /**
@@ -264,8 +284,10 @@ export function describeHistoryStep(
 export function describeEventNotice(
   action: "delete" | "cut" | "copy",
   event: CalendarEvent,
+  locale?: CalendarLocale,
 ): CalendarNoticeInput {
-  const message = ACTION_NOTICES[action];
+  const { t } = createCalendarI18n(locale);
+  const message = t(ACTION_NOTICES[action]);
   if (action === "cut") return { message };
-  return { message, title: getSpokenTitle(event) };
+  return { message, title: getSpokenTitle(event, locale) };
 }

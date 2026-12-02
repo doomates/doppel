@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-i18n";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 
 const CalendarI18nContext = React.createContext(createCalendarI18n());
 
@@ -17,7 +17,7 @@ export function CalendarI18nProvider({
   children,
 }: CalendarI18nProviderProps) {
   const inherited = useCalendarI18n();
-  const value = locale ? createCalendarI18n(locale) : inherited;
+  const value = locale === undefined ? inherited : createCalendarI18n(locale);
   return (
     <CalendarI18nContext.Provider value={value}>
       {children}

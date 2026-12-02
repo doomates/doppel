@@ -8,6 +8,7 @@ import {
 } from "date-fns";
 import type { Locale } from "date-fns";
 
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 import type {
   DetailedCalendarEvent,
   HourCycle,
@@ -42,21 +43,26 @@ const MAX_TYPED_DURATION_MINUTES = 7 * 24 * 60;
 type FormatTime = (date: Date) => string;
 
 /** "45min", "2h" or "1h 30min" */
-export function formatDuration(start: Date, end: Date): string {
+export function formatDuration(
+  start: Date,
+  end: Date,
+  locale?: CalendarLocale,
+): string {
+  const { t } = createCalendarI18n(locale);
   const totalMinutes = differenceInMinutes(end, start);
 
   if (totalMinutes < 60) {
-    return `${totalMinutes}min`;
+    return t("{minutes}min", { minutes: totalMinutes });
   }
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
 
   if (minutes === 0) {
-    return `${hours}h`;
+    return t("{hours}h", { hours });
   }
 
-  return `${hours}h ${minutes}min`;
+  return t("{hours}h {minutes}min", { hours, minutes });
 }
 
 /**
@@ -95,7 +101,7 @@ function readTypedMinutes(digits: string): number {
 
 /** Text typed in a time field, lowercased, without spaces or dots */
 function normalizeTyped(text: string): string {
-  return text.toLowerCase().replace(/[\s.]/g, "");
+  return text.normalize("NFKC").toLowerCase().replace(/[\s.]/g, "");
 }
 
 /**
@@ -106,9 +112,16 @@ function normalizeTyped(text: string): string {
  * 24-hour clock a bare hour reads as written first: "7" → 07:00, 19:00.
  */
 function readTypedTimes(text: string, hourCycle: HourCycle): number[] {
-  const match = /^(\d{1,4})(?::(\d{0,2}))?(a|am|p|pm)?$/.exec(
-    normalizeTyped(text),
-  );
+  const normalized = normalizeTyped(text)
+    .replace(
+      /^(凌晨|早上|上午|中午|下午|晚上)(.+)$/,
+      (_, period: string, time: string) =>
+        `${time}${/^(凌晨|早上|上午)$/.test(period) ? "am" : "pm"}`,
+    )
+    .replace(/[点时]半/, ":30")
+    .replace(/[点时](?=\d)/, ":")
+    .replace(/[点时分]/g, "");
+  const match = /^(\d{1,4})(?::(\d{0,2}))?(a|am|p|pm)?$/.exec(normalized);
   if (!match) return [];
   const [, digits, colonMinutes, period] = match;
 
@@ -181,7 +194,9 @@ function readHour(
  * Text with "am" or "pm" is a time, never a duration.
  */
 function readTypedDurations(text: string): number[] {
-  const typed = normalizeTyped(text);
+  const typed = normalizeTyped(text)
+    .replace(/小时/g, "h")
+    .replace(/分钟/g, "min");
   const durations: number[] = [];
 
   const units = /^(?:(\d{1,3})h)?(?:(\d{1,4})(?:m|min|mins)?)?$/.exec(typed);
@@ -286,11 +301,12 @@ export function getEndTimeOptions(
   start: Date,
   end: Date,
   formatTime: FormatTime,
+  locale?: CalendarLocale,
 ): TimeOption[] {
   const toOption = (date: Date): TimeOption => ({
     date,
     label: formatTime(date),
-    hint: formatDuration(start, date),
+    hint: formatDuration(start, date, locale),
   });
   const dates = endsOnLaterDay(start, end)
     ? getDayTimes(end).filter((date) => date > start)
@@ -324,6 +340,7 @@ export function matchEndTimes(
   end: Date,
   hourCycle: HourCycle,
   formatTime: FormatTime,
+  locale?: CalendarLocale,
 ): TimeOption[] {
   const midnight = startOfDay(endsOnLaterDay(start, end) ? end : start);
   const dates: Date[] = [];
@@ -341,13 +358,17 @@ export function matchEndTimes(
   return uniqueDates(dates).map((date) => ({
     date,
     label: formatTime(date),
-    hint: formatDuration(start, date),
+    hint: formatDuration(start, date, locale),
   }));
 }
 
 /** "Sat Jun 6", in the calendar's locale */
 export function formatDateDisplay(date: Date, locale: Locale): string {
-  return format(date, "EEE MMM d", { locale });
+  const pattern =
+    createCalendarI18n(locale).language === "zh-CN"
+      ? "M月d日 EEE"
+      : "EEE MMM d";
+  return format(date, pattern, { locale });
 }
 
 /**
@@ -361,9 +382,25 @@ export function parseDateInput(
   referenceDate: Date,
   locale: Locale,
 ): Date | null {
-  const trimmed = input.trim();
+  const trimmed = input.normalize("NFKC").trim();
   if (trimmed.length === 0) {
     return null;
+  }
+
+  if (createCalendarI18n(locale).language === "zh-CN") {
+    const date = /^(?:((?:\d{4})年)\s*)?\d{1,2}月\s*\d{1,2}日?$/.exec(
+      trimmed.replace(/\s*(?:星期|周)[日天一二三四五六]$/, ""),
+    );
+    if (date) {
+      const text = date[0].replace(/\s+/g, "").replace(/(\d)$/, "$1日");
+      const parsed = parse(
+        text,
+        date[1] ? "yyyy年M月d日" : "M月d日",
+        referenceDate,
+        { locale },
+      );
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
   }
 
   // Strip an optional leading weekday ("Tue ", "sáb ") when a month name follows

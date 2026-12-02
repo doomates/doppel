@@ -1,5 +1,6 @@
 import type React from "react";
 import type { Locale } from "date-fns";
+import type { CalendarLocale } from "@/lib/calendar-locale";
 
 /**
  * Calendar view mode — "day" shows a single column, "week" shows 7 columns,
@@ -1028,7 +1029,7 @@ export interface AvailabilityTextOptions {
   durationMinutes: number;
   hourCycle: HourCycle;
   /** Day, month and AM/PM names */
-  locale: Locale;
+  locale: CalendarLocale;
   /** Now: times on its day and the next read "today" and "tomorrow". Defaults to the current time */
   now?: Date;
   /** A booking page, added after the times ("You can just let me know or confirm here: ...") */
@@ -1408,10 +1409,11 @@ interface CalendarProviderBaseProps<
   /** Clock style for time labels: 12 ("3 PM") or 24 ("15:00"). Defaults to 12 */
   hourCycle?: HourCycle;
   /**
-   * date-fns locale for day names, month names, dates and week numbers.
-   * Defaults to `enUS`
+   * Language tag ("en-US" or "zh-CN") or a date-fns locale for built-in
+   * labels, date formatting and week numbers. Inherits the enclosing
+   * calendar language when unset, with English as the default.
    */
-  locale?: Locale;
+  locale?: CalendarLocale;
   /**
    * IANA time zone (e.g. "Asia/Kolkata") whose hours the day and week views
    * show in a second column, left of the time axis, as Notion Calendar's
@@ -1685,6 +1687,8 @@ export interface CalendarContextValue<
   highlightedDate: Date | null;
   /** Month name for the header (e.g. "October"). Empty in year view, where the header names the year alone */
   monthName: string;
+  /** Abbreviated month name for the header. Empty in year view. */
+  shortMonthName: string;
   /** Four-digit year for the header (e.g. "2026") */
   year: string;
   /** Week number of the displayed week */

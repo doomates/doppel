@@ -271,6 +271,7 @@ function normalize(text: string): string {
 export function matchesKeyboardShortcut(
   shortcut: KeyboardShortcut,
   query: string,
+  translate?: (label: string) => string,
 ): boolean {
   const typed = normalize(query);
   if (typed.length === 0) return true;
@@ -279,7 +280,11 @@ export function matchesKeyboardShortcut(
   if (keys.some((key) => normalize(key) === typed)) return true;
 
   const words = normalize(
-    [shortcut.label, ...(shortcut.keywords ?? [])].join(" "),
+    [
+      shortcut.label,
+      translate?.(shortcut.label),
+      ...(shortcut.keywords ?? []),
+    ].join(" "),
   );
   return typed.split(/\s+/).every((word) => words.includes(word));
 }
@@ -288,8 +293,9 @@ export function matchesKeyboardShortcut(
 export function findKeyboardShortcuts(
   groups: KeyboardShortcutGroup[],
   query: string,
+  translate?: (label: string) => string,
 ): KeyboardShortcutGroup[] {
   return filterKeyboardShortcutGroups(groups, (shortcut) =>
-    matchesKeyboardShortcut(shortcut, query),
+    matchesKeyboardShortcut(shortcut, query, translate),
   );
 }

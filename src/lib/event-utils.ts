@@ -45,11 +45,14 @@ import type {
   WeekDay,
   WeekStartsOn,
 } from "@/components/week-view-types";
-import {
-  describeRecurrenceRule,
-  getEventRecurrenceRule,
-} from "@/lib/recurrence";
+import { formatRecurrenceRule, getEventRecurrenceRule } from "@/lib/recurrence";
 import { getTimeZoneRowLabel, isKnownTimeZone } from "@/lib/time-zones";
+import { formatDateDisplay } from "@/lib/time-input";
+import {
+  createCalendarI18n,
+  formatCalendarDate,
+  type CalendarLocale,
+} from "@/lib/calendar-locale";
 
 /**
  * The seven event colors that ship, in the order the color pickers list
@@ -1506,6 +1509,7 @@ export function getCalendarHeaderInfo(
 
   return {
     monthName: format(labelDate, "MMMM", { locale }),
+    shortMonthName: format(labelDate, "MMM", { locale }),
     year: format(labelDate, "yyyy", { locale }),
     weekNumber: getWeek(currentDate, { weekStartsOn, locale }),
   };
@@ -1601,20 +1605,30 @@ export function formatAgendaTime(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
+  const { t } = createCalendarI18n(locale);
   const { event, dayIndex, dayCount, isAllDayOnThisDay } = entry;
-  if (isAllDayOnThisDay) return "All day";
+  if (isAllDayOnThisDay) return t("All day");
   if (dayCount === 1) {
     return formatTimeRange(event.start, event.end, hourCycle, locale);
   }
-  if (dayIndex === 1)
-    return `From ${formatTime(event.start, hourCycle, locale)}`;
-  return `Until ${formatTime(event.end, hourCycle, locale)}`;
+  if (dayIndex === 1) {
+    return t("From {time}", {
+      time: formatTime(event.start, hourCycle, locale),
+    });
+  }
+  return t("Until {time}", { time: formatTime(event.end, hourCycle, locale) });
 }
 
 /** Which day of a multi-day event an entry is ("Day 2 of 3"), or `null` */
-export function formatAgendaDayOfSpan(entry: AgendaEntry): string | null {
+export function formatAgendaDayOfSpan(
+  entry: AgendaEntry,
+  locale?: CalendarLocale,
+): string | null {
   if (entry.dayCount === 1) return null;
-  return `Day ${entry.dayIndex} of ${entry.dayCount}`;
+  return createCalendarI18n(locale).t("Day {day} of {count}", {
+    day: entry.dayIndex,
+    count: entry.dayCount,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1665,8 +1679,10 @@ export function formatTime(
   locale: Locale,
 ): string {
   if (hourCycle === 24) return format(date, "HH:mm", { locale });
-  if (date.getMinutes() === 0) return format(date, "h a", { locale });
-  return format(date, "h:mm a", { locale });
+  return createCalendarI18n(locale).t("{time} {period}", {
+    time: formatHourAndMinutes(date, locale),
+    period: format(date, "a", { locale }),
+  });
 }
 
 /**
@@ -1688,11 +1704,18 @@ export function formatTimeRange(
   const endTime = formatHourAndMinutes(end, locale);
   const startPeriod = format(start, "a", { locale });
   const endPeriod = format(end, "a", { locale });
+  const { t } = createCalendarI18n(locale);
 
   if (startPeriod === endPeriod) {
-    return `${startTime}\u2013${endTime} ${endPeriod}`;
+    return t("{start}–{end} {period}", {
+      start: startTime,
+      end: endTime,
+      period: endPeriod,
+    });
   }
-  return `${startTime} ${startPeriod}\u2013${endTime} ${endPeriod}`;
+  const from = t("{time} {period}", { time: startTime, period: startPeriod });
+  const to = t("{time} {period}", { time: endTime, period: endPeriod });
+  return `${from}–${to}`;
 }
 
 /** 12-hour clock without the period, minutes only when set: "10", "2:45" */
@@ -1717,12 +1740,10 @@ export function formatHourLabel(
 ): string {
   if (hourCycle === 24) return `${String(hour).padStart(2, "0")}:00`;
   const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
-  // Same period text as `format(date, "a")`
-  const period = locale.localize.dayPeriod(hour < 12 ? "am" : "pm", {
-    width: "abbreviated",
-    context: "formatting",
+  return createCalendarI18n(locale).t("{time} {period}", {
+    time: hourOnClock,
+    period: getDayPeriod(hour, locale),
   });
-  return `${hourOnClock} ${period}`;
 }
 
 /** A time of day in minutes, wrapped into one day (0 to 1439): -180 becomes 1260, 9 PM */
@@ -1761,7 +1782,10 @@ export function formatTimeOfDayLabel(
     return `${String(hour).padStart(2, "0")}:${paddedMinute}`;
   }
   const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
-  return `${hourOnClock}:${paddedMinute} ${getDayPeriod(hour, locale)}`;
+  return createCalendarI18n(locale).t("{time} {period}", {
+    time: `${hourOnClock}:${paddedMinute}`,
+    period: getDayPeriod(hour, locale),
+  });
 }
 
 /**
@@ -1782,26 +1806,28 @@ export function formatNowLineTime(
     return `${String(hour).padStart(2, "0")}:${paddedMinute}`;
   }
   const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
-  return `${hourOnClock}:${paddedMinute}${getDayPeriod(hour, locale)}`.toUpperCase();
+  return createCalendarI18n(locale)
+    .t("{time}{period}", {
+      time: `${hourOnClock}:${paddedMinute}`,
+      period: getDayPeriod(hour, locale),
+    })
+    .toUpperCase();
 }
 
 // ---------------------------------------------------------------------------
 // Accessibility: labels, announcements and keyboard editing
 // ---------------------------------------------------------------------------
 
-/** Name read for an event whose title is empty */
-const UNTITLED_EVENT_LABEL = "Untitled event";
-
 /** Days a month-view event moves per Alt+ArrowUp/Down (one row) */
 const MONTH_KEYBOARD_STEP_DAYS = 7;
 
 /** Day a date falls on, read in full: "Tuesday, October 31" in the calendar's locale */
 export function formatFullDate(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale.code, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(date);
+  return formatCalendarDate(
+    date,
+    { weekday: "long", month: "long", day: "numeric" },
+    locale,
+  );
 }
 
 /** Time with minutes, as read aloud: "3:00 PM", or "15:00" on a 24-hour clock */
@@ -1810,12 +1836,19 @@ function formatSpokenTime(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  return format(date, hourCycle === 24 ? "HH:mm" : "h:mm a", { locale });
+  if (hourCycle === 24) return format(date, "HH:mm", { locale });
+  return createCalendarI18n(locale).t("{time} {period}", {
+    time: format(date, "h:mm", { locale }),
+    period: format(date, "a", { locale }),
+  });
 }
 
 /** An event's title, or a stand-in when it has none */
-export function getSpokenTitle(event: CalendarEvent): string {
-  return event.title.trim() || UNTITLED_EVENT_LABEL;
+export function getSpokenTitle(
+  event: CalendarEvent,
+  locale?: CalendarLocale,
+): string {
+  return event.title.trim() || createCalendarI18n(locale).t("Untitled event");
 }
 
 /**
@@ -1827,19 +1860,30 @@ export function describeEventTime(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
+  const { t } = createCalendarI18n(locale);
   const startDate = formatFullDate(event.start, locale);
   const endDate = formatFullDate(event.end, locale);
   if (event.isAllDay) {
-    if (isSameDay(event.start, event.end)) return `all day, ${startDate}`;
-    return `all day, ${startDate} to ${endDate}`;
+    return isSameDay(event.start, event.end)
+      ? t("all day, {date}", { date: startDate })
+      : t("all day, {startDate} to {endDate}", { startDate, endDate });
   }
 
   const startTime = formatSpokenTime(event.start, hourCycle, locale);
   const endTime = formatSpokenTime(event.end, hourCycle, locale);
   if (!isMultiDayEvent(event)) {
-    return `${startTime} to ${endTime}, ${startDate}`;
+    return t("{startTime} to {endTime}, {date}", {
+      startTime,
+      endTime,
+      date: startDate,
+    });
   }
-  return `${startDate}, ${startTime} to ${endDate}, ${endTime}`;
+  return t("{startDate}, {startTime} to {endDate}, {endTime}", {
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+  });
 }
 
 /**
@@ -1851,8 +1895,14 @@ export function getEventLabel(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  const label = `${getSpokenTitle(event)}, ${describeEventTime(event, hourCycle, locale)}`;
-  return isDeclinedByViewer(event) ? `${label}, declined` : label;
+  const { t } = createCalendarI18n(locale);
+  const values = {
+    title: getSpokenTitle(event, locale),
+    time: describeEventTime(event, hourCycle, locale),
+  };
+  return isDeclinedByViewer(event)
+    ? t("{title}, {time}, declined", values)
+    : t("{title}, {time}", values);
 }
 
 /**
@@ -1911,16 +1961,25 @@ export function describeEventChange(
     Boolean(previous.isAllDay) === Boolean(next.isAllDay);
   if (isSameTime) return null;
 
-  const title = getSpokenTitle(next);
+  const { t } = createCalendarI18n(locale);
+  const title = getSpokenTitle(next, locale);
   const previousLength = previous.end.getTime() - previous.start.getTime();
   const nextLength = next.end.getTime() - next.start.getTime();
   if (previousLength !== nextLength) {
-    return `Resized ${title}, now ${describeEventTime(next, hourCycle, locale)}`;
+    return t("Resized {title}, now {time}", {
+      title,
+      time: describeEventTime(next, hourCycle, locale),
+    });
   }
 
   const startDate = formatFullDate(next.start, locale);
-  if (next.isAllDay) return `Moved ${title} to ${startDate}`;
-  return `Moved ${title} to ${startDate}, ${formatSpokenTime(next.start, hourCycle, locale)}`;
+  if (next.isAllDay)
+    return t("Moved {title} to {date}", { title, date: startDate });
+  return t("Moved {title} to {date}, {time}", {
+    title,
+    date: startDate,
+    time: formatSpokenTime(next.start, hourCycle, locale),
+  });
 }
 
 /**
@@ -1932,7 +1991,9 @@ export function describeEventDraft(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  return `New event, ${describeEventTime(event, hourCycle, locale)}`;
+  return createCalendarI18n(locale).t("New event, {time}", {
+    time: describeEventTime(event, hourCycle, locale),
+  });
 }
 
 /** What to announce after an event was created ("Created Team sync, ...") */
@@ -1941,7 +2002,10 @@ export function describeEventCreated(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  return `Created ${getSpokenTitle(event)}, ${describeEventTime(event, hourCycle, locale)}`;
+  return createCalendarI18n(locale).t("Created {title}, {time}", {
+    title: getSpokenTitle(event, locale),
+    time: describeEventTime(event, hourCycle, locale),
+  });
 }
 
 /**
@@ -2218,9 +2282,6 @@ const EVENT_FIELD_LABELS: Record<string, string> = {
   visibility: "Visibility",
 };
 
-/** What the summary shows for a field that is empty */
-const NO_VALUE_LABEL = "None";
-
 /** Options of `getEventChangeSummary` */
 interface EventChangeSummaryOptions {
   hourCycle: HourCycle;
@@ -2242,11 +2303,15 @@ function formatSummaryTime(
   withDate: boolean,
   { hourCycle, locale }: EventChangeSummaryOptions,
 ): string {
+  const { t } = createCalendarI18n(locale);
   const time = event.isAllDay
-    ? "All day"
+    ? t("All day")
     : formatTimeRange(event.start, event.end, hourCycle, locale);
   if (!withDate) return time;
-  return `${format(event.start, "EEE MMM d", { locale })}, ${time}`;
+  return t("{date}, {time}", {
+    date: formatDateDisplay(event.start, locale),
+    time,
+  });
 }
 
 /** An event's repeat rule for the summary: "Every week on Thu", or "Does not repeat" */
@@ -2255,17 +2320,23 @@ function formatSummaryRepeat(
   locale: Locale,
 ): string {
   const rule = getEventRecurrenceRule(event);
-  if (!rule) return "Does not repeat";
-  const { main, detail } = describeRecurrenceRule(rule, event.start, locale);
-  return `${main} ${detail}`.trim();
+  if (!rule) return createCalendarI18n(locale).t("Does not repeat");
+  return formatRecurrenceRule(rule, event.start, locale);
 }
 
 /** An event's time zone for the summary: "GMT−3 Sao Paulo", or "None" */
-function formatSummaryTimeZone(event: DetailedCalendarEvent): string {
+function formatSummaryTimeZone(
+  event: DetailedCalendarEvent,
+  locale: Locale,
+): string {
   if (!event.timeZone || !isKnownTimeZone(event.timeZone)) {
-    return NO_VALUE_LABEL;
+    return createCalendarI18n(locale).t("None");
   }
-  const { offset, city } = getTimeZoneRowLabel(event.start, event.timeZone);
+  const { offset, city } = getTimeZoneRowLabel(
+    event.start,
+    event.timeZone,
+    locale,
+  );
   return `${offset} ${city}`;
 }
 
@@ -2281,19 +2352,24 @@ export function getEventChangeSummary(
   after: DetailedCalendarEvent,
   options: EventChangeSummaryOptions,
 ): EventChangeSummaryRow[] {
+  const { t } = createCalendarI18n(options.locale);
+  const noValue = t("None");
   const rows: EventChangeSummaryRow[] = [];
   const add = (label: string, next: string, previous: string) => {
-    if (next !== previous) rows.push({ label, after: next, before: previous });
+    if (next !== previous)
+      rows.push({ label: t(label), after: next, before: previous });
   };
   const calendarName = (event: DetailedCalendarEvent) =>
     options.calendars.find((calendar) => calendar.id === event.calendarId)
       ?.name ??
     event.calendarId ??
-    NO_VALUE_LABEL;
-  const colorName = (event: DetailedCalendarEvent) =>
-    event.color
-      ? `${event.color.charAt(0).toUpperCase()}${event.color.slice(1)}`
-      : "Default";
+    noValue;
+  const colorName = (event: DetailedCalendarEvent) => {
+    const color = event.color;
+    if (!color) return t("Default");
+    const label = `${color.charAt(0).toUpperCase()}${color.slice(1)}`;
+    return isBuiltInEventColor(color) ? t(label) : label;
+  };
 
   add("Title", after.title, before.title);
   const timeChanged =
@@ -2303,26 +2379,26 @@ export function getEventChangeSummary(
   if (timeChanged) {
     const withDate = !isSameDay(after.start, before.start);
     rows.push({
-      label: "Time",
+      label: t("Time"),
       after: formatSummaryTime(after, withDate, options),
       before: formatSummaryTime(before, withDate, options),
     });
   }
-  add("Time zone", formatSummaryTimeZone(after), formatSummaryTimeZone(before));
+  add(
+    "Time zone",
+    formatSummaryTimeZone(after, options.locale),
+    formatSummaryTimeZone(before, options.locale),
+  );
   add(
     "Repeat",
     formatSummaryRepeat(after, options.locale),
     formatSummaryRepeat(before, options.locale),
   );
-  add(
-    "Location",
-    after.location || NO_VALUE_LABEL,
-    before.location || NO_VALUE_LABEL,
-  );
+  add("Location", after.location || noValue, before.location || noValue);
   add(
     "Description",
-    after.description || NO_VALUE_LABEL,
-    before.description || NO_VALUE_LABEL,
+    after.description || noValue,
+    before.description || noValue,
   );
   add("Calendar", calendarName(after), calendarName(before));
   add("Color", colorName(after), colorName(before));
@@ -2331,7 +2407,7 @@ export function getEventChangeSummary(
   const right = after as unknown as Record<string, unknown>;
   for (const [key, label] of Object.entries(EVENT_FIELD_LABELS)) {
     if (isSameSummaryValue(left[key], right[key])) continue;
-    rows.push({ label, after: null, before: null });
+    rows.push({ label: t(label), after: null, before: null });
   }
   return rows;
 }

@@ -1,6 +1,7 @@
 import { isSameDay } from "date-fns";
 
 import { getTimeZoneCity } from "@/lib/timezone-label";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 import type {
   CalendarEvent,
   CalendarTimeZones,
@@ -8,8 +9,8 @@ import type {
   TimeZoneOption,
 } from "@/components/calendar-types";
 
-/** Locale of zone names and offsets, as Notion Calendar shows them */
-const TIME_ZONE_LOCALE = "en-US";
+/** The machine-readable long offset always uses the English GMT pattern. */
+const OFFSET_LOCALE = "en-US";
 
 /** Minus sign Notion Calendar writes in offsets ("GMT−3"), U+2212 */
 const MINUS_SIGN = "−";
@@ -91,12 +92,13 @@ const storedEventCache = new WeakMap<
 function getFormatter(
   timeZone: string,
   timeZoneName: Intl.DateTimeFormatOptions["timeZoneName"],
+  intlLocale = OFFSET_LOCALE,
 ): Intl.DateTimeFormat {
-  const key = `${timeZone}|${timeZoneName}`;
+  const key = `${timeZone}|${timeZoneName}|${intlLocale}`;
   const cached = formatterCache.get(key);
   if (cached) return cached;
 
-  const formatter = new Intl.DateTimeFormat(TIME_ZONE_LOCALE, {
+  const formatter = new Intl.DateTimeFormat(intlLocale, {
     timeZone,
     timeZoneName,
   });
@@ -108,9 +110,10 @@ function getZoneNamePart(
   date: Date,
   timeZone: string,
   timeZoneName: Intl.DateTimeFormatOptions["timeZoneName"],
+  intlLocale?: string,
 ): string {
   return (
-    getFormatter(timeZone, timeZoneName)
+    getFormatter(timeZone, timeZoneName, intlLocale)
       .formatToParts(date)
       .find((part) => part.type === "timeZoneName")?.value ?? ""
   );
@@ -198,15 +201,20 @@ export function formatShortOffset(offsetMinutes: number): string {
 }
 
 /**
- * Returns the zone's English name at `date` ("Brasilia Standard Time",
+ * Returns the zone's localized name at `date` ("Brasilia Standard Time",
  * "Eastern Daylight Time"). Zones the platform has no name for get their
  * generic name ("Punta Arenas Time"), else their IANA id.
  */
-export function getTimeZoneName(date: Date, timeZone: string): string {
-  const long = getZoneNamePart(date, timeZone, "long");
+export function getTimeZoneName(
+  date: Date,
+  timeZone: string,
+  locale?: CalendarLocale,
+): string {
+  const { language: intlLocale } = createCalendarI18n(locale);
+  const long = getZoneNamePart(date, timeZone, "long", intlLocale);
   if (long && !isOffsetName(long)) return long;
 
-  const generic = getZoneNamePart(date, timeZone, "longGeneric");
+  const generic = getZoneNamePart(date, timeZone, "longGeneric", intlLocale);
   if (generic && !isOffsetName(generic)) return generic;
 
   return timeZone;
@@ -218,14 +226,15 @@ export function getTimeZoneName(date: Date, timeZone: string): string {
 export function getTimeZoneOption(
   date: Date,
   timeZone: string,
+  locale?: CalendarLocale,
 ): TimeZoneOption {
   const offsetMinutes = getTimeZoneOffsetMinutes(date, timeZone);
   return {
     id: timeZone,
     offsetMinutes,
     offsetLabel: formatLongOffset(offsetMinutes),
-    name: getTimeZoneName(date, timeZone),
-    city: getTimeZoneCity(timeZone) || timeZone,
+    name: getTimeZoneName(date, timeZone, locale),
+    city: getTimeZoneCity(timeZone, locale) || timeZone,
   };
 }
 
@@ -233,9 +242,12 @@ export function getTimeZoneOption(
  * Returns every zone for the picker at `date`, sorted by offset and then by
  * IANA id, as Notion Calendar lists them
  */
-export function getTimeZoneOptions(date: Date): TimeZoneOption[] {
+export function getTimeZoneOptions(
+  date: Date,
+  locale?: CalendarLocale,
+): TimeZoneOption[] {
   return getSupportedTimeZones()
-    .map((timeZone) => getTimeZoneOption(date, timeZone))
+    .map((timeZone) => getTimeZoneOption(date, timeZone, locale))
     .sort(
       (a, b) => a.offsetMinutes - b.offsetMinutes || a.id.localeCompare(b.id),
     );
@@ -247,10 +259,11 @@ export function getTimeZoneOptions(date: Date): TimeZoneOption[] {
 export function getTimeZoneRowLabel(
   date: Date,
   timeZone: string,
+  locale?: CalendarLocale,
 ): { offset: string; city: string } {
   return {
     offset: formatShortOffset(getTimeZoneOffsetMinutes(date, timeZone)),
-    city: getTimeZoneCity(timeZone) || timeZone,
+    city: getTimeZoneCity(timeZone, locale) || timeZone,
   };
 }
 
@@ -307,7 +320,7 @@ export function getEventTimeZone(
 
 /** Lower case without accents, so "sao" finds "São" */
 export function normalizeSearchText(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 /**
@@ -317,7 +330,7 @@ export function normalizeSearchText(text: string): string {
 export function parseOffsetQuery(query: string): number | null {
   const match =
     /^(?:gmt|utc)?\s*([+\-\u2212])\s*(\d{1,2})(?::?(\d{2}))?$/i.exec(
-      query.trim(),
+      query.normalize("NFKC").trim(),
     );
   if (!match) return null;
   const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
@@ -345,7 +358,10 @@ export function searchTimeZones(
   for (const option of options) {
     if (offset !== null && option.offsetMinutes === offset) {
       byOffset.push(option);
-    } else if (normalizeSearchText(option.city).includes(needle)) {
+    } else if (
+      normalizeSearchText(option.city).includes(needle) ||
+      normalizeSearchText(getTimeZoneCity(option.id)).includes(needle)
+    ) {
       byCity.push(option);
     } else if (normalizeSearchText(option.name).includes(needle)) {
       byName.push(option);

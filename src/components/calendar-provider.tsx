@@ -16,6 +16,7 @@ import { enUS } from "date-fns/locale";
 
 import { useControllableState } from "@/hooks/use-controllable-state";
 import { useToday } from "@/hooks/use-now";
+import { CalendarI18nProvider, useCalendarI18n } from "./calendar-i18n";
 import { EventTitleFocusProvider } from "./event-title-focus-context";
 import {
   CalendarPeopleProvider,
@@ -445,9 +446,7 @@ const NO_RENDER_SLOTS: CalendarRenderSlots = {};
 const CalendarRenderSlotsContext =
   React.createContext<CalendarRenderSlots>(NO_RENDER_SLOTS);
 
-const CalendarConfigContext = React.createContext<CalendarConfig>(
-  DEFAULT_CALENDAR_CONFIG,
-);
+const CalendarConfigContext = React.createContext<CalendarConfig | null>(null);
 
 /** Outside a provider: no series to step through */
 const NO_SERIES: CalendarSeriesValue = {
@@ -876,7 +875,11 @@ export function CalendarProvider<TEvent extends CalendarEvent = CalendarEvent>(
   // a `TEvent`; `useCalendar<TEvent>()` restores the type on the way out.
   const baseProps = props as CalendarProviderProps;
 
-  return <CalendarStateProvider {...baseProps} initialDate={initialDate} />;
+  return (
+    <CalendarI18nProvider locale={props.locale}>
+      <CalendarStateProvider {...baseProps} initialDate={initialDate} />
+    </CalendarI18nProvider>
+  );
 }
 
 function CalendarStateProvider({
@@ -905,7 +908,6 @@ function CalendarStateProvider({
   dayStartHour = DEFAULT_DAY_START_HOUR,
   dayEndHour = DEFAULT_DAY_END_HOUR,
   hourCycle = DEFAULT_HOUR_CYCLE,
-  locale = enUS,
   secondaryTimeZone,
   timeZone: timeZoneProp,
   defaultTimeZone,
@@ -938,6 +940,7 @@ function CalendarStateProvider({
   renderEventDetails,
   children,
 }: CalendarStateProviderProps) {
+  const { locale, t } = useCalendarI18n();
   const [events, setEvents] = useControllableState({
     prop: eventsProp,
     defaultProp: defaultEvents ?? NO_EVENTS,
@@ -1324,11 +1327,14 @@ function CalendarStateProvider({
       // The toaster isn't a live region: the provider's reads every notice
       announce(
         content.title
-          ? `${content.message}, ${content.title}`
+          ? t("{message}, {title}", {
+              message: content.message,
+              title: content.title,
+            })
           : content.message,
       );
     },
-    [openNotice, announce],
+    [openNotice, announce, t],
   );
 
   const dismissNotice = React.useCallback((id: number) => {
@@ -1654,9 +1660,16 @@ function CalendarStateProvider({
       commitChanges(merged);
       const step = recordHistory("edit", merged);
       groupStepsRef.current.set(step, eventIds);
-      announce(describeGroupAction("move", merged.length));
+      announce(describeGroupAction("move", merged.length, locale));
     },
-    [toStoredEvent, displayTimeZone, commitChanges, recordHistory, announce],
+    [
+      toStoredEvent,
+      displayTimeZone,
+      commitChanges,
+      recordHistory,
+      announce,
+      locale,
+    ],
   );
 
   /**
@@ -1700,9 +1713,17 @@ function CalendarStateProvider({
         locale,
       );
       if (message) announce(message);
-      openNotice({ message: "Event updated" }, null);
+      openNotice({ message: t("Event updated") }, null);
     },
-    [commitChanges, hourCycle, locale, announce, openNotice, displayTimeZone],
+    [
+      commitChanges,
+      hourCycle,
+      locale,
+      announce,
+      openNotice,
+      displayTimeZone,
+      t,
+    ],
   );
 
   /**
@@ -1721,16 +1742,16 @@ function CalendarStateProvider({
       eventsRef.current = applyEventChanges(eventsRef.current, changes);
       const step = recordHistory("delete", changes);
       setSelectedEventId((prev) => (prev === event.id ? null : prev));
-      announce(describeEventAction("delete", event));
+      announce(describeEventAction("delete", event, locale));
       openNotice(
         {
-          message: scope === "all" ? "All events deleted" : "Event deleted",
-          title: getSpokenTitle(event),
+          message: t(scope === "all" ? "All events deleted" : "Event deleted"),
+          title: getSpokenTitle(event, locale),
         },
         step,
       );
     },
-    [commitChanges, recordHistory, announce, openNotice],
+    [commitChanges, recordHistory, announce, openNotice, locale, t],
   );
 
   /**
@@ -2177,9 +2198,9 @@ function CalendarStateProvider({
       const copyIds = copies.map((copy) => copy.id);
       groupStepsRef.current.set(step, copyIds);
       setSelectedEventIds(copyIds);
-      announce(describeGroupAction(action, copies.length));
+      announce(describeGroupAction(action, copies.length, locale));
     },
-    [commitChanges, recordHistory, setSelectedEventIds, announce],
+    [commitChanges, recordHistory, setSelectedEventIds, announce, locale],
   );
 
   /**
@@ -2215,8 +2236,11 @@ function CalendarStateProvider({
       }
       const removed = removeEvent(eventId, "delete");
       if (!removed) return;
-      announce(describeEventAction("delete", removed.event));
-      openNotice(describeEventNotice("delete", removed.event), removed.step);
+      announce(describeEventAction("delete", removed.event, locale));
+      openNotice(
+        describeEventNotice("delete", removed.event, locale),
+        removed.step,
+      );
     },
     [
       resolveDrawn,
@@ -2225,6 +2249,7 @@ function CalendarStateProvider({
       removeEvent,
       announce,
       openNotice,
+      locale,
     ],
   );
 
@@ -2238,8 +2263,11 @@ function CalendarStateProvider({
           const removedGroup = removeEvents(group, "delete");
           if (!removedGroup) return;
           const count = removedGroup.events.length;
-          announce(describeGroupAction("delete", count));
-          openNotice(describeGroupNotice("delete", count), removedGroup.step);
+          announce(describeGroupAction("delete", count, locale));
+          openNotice(
+            describeGroupNotice("delete", count, locale),
+            removedGroup.step,
+          );
         });
         return;
       }
@@ -2255,6 +2283,7 @@ function CalendarStateProvider({
       removeEvents,
       announce,
       openNotice,
+      locale,
       isWaitingDate,
       afterSeriesChange,
       applyEventDelete,
@@ -2271,16 +2300,22 @@ function CalendarStateProvider({
           const count = removedGroup.events.length;
           setCopiedEvent(removedGroup.events[0]);
           setCopiedGroup(removedGroup.events);
-          announce(describeGroupAction("cut", count));
-          openNotice(describeGroupNotice("cut", count), removedGroup.step);
+          announce(describeGroupAction("cut", count, locale));
+          openNotice(
+            describeGroupNotice("cut", count, locale),
+            removedGroup.step,
+          );
           return;
         }
         const removed = removeEvent(eventId, "cut");
         if (!removed) return;
         setCopiedEvent(removed.event);
         setCopiedGroup(null);
-        announce(describeEventAction("cut", removed.event));
-        openNotice(describeEventNotice("cut", removed.event), removed.step);
+        announce(describeEventAction("cut", removed.event, locale));
+        openNotice(
+          describeEventNotice("cut", removed.event, locale),
+          removed.step,
+        );
       });
     },
     [
@@ -2290,6 +2325,7 @@ function CalendarStateProvider({
       removeEvent,
       announce,
       openNotice,
+      locale,
     ],
   );
 
@@ -2301,18 +2337,18 @@ function CalendarStateProvider({
         if (copied.length === 0) return;
         setCopiedEvent(copied[0]);
         setCopiedGroup(copied);
-        announce(describeGroupAction("copy", copied.length));
-        openNotice(describeGroupNotice("copy", copied.length), null);
+        announce(describeGroupAction("copy", copied.length, locale));
+        openNotice(describeGroupNotice("copy", copied.length, locale), null);
         return;
       }
       const event = findEventOrOccurrence(eventsRef.current, eventId);
       if (!event) return;
       setCopiedEvent(event);
       setCopiedGroup(null);
-      announce(describeEventAction("copy", event));
-      openNotice(describeEventNotice("copy", event), null);
+      announce(describeEventAction("copy", event, locale));
+      openNotice(describeEventNotice("copy", event, locale), null);
     },
-    [getActionGroup, findEvents, announce, openNotice],
+    [getActionGroup, findEvents, announce, openNotice, locale],
   );
 
   /** Adds a duplicated or pasted copy, selects it and announces where it is */
@@ -2325,7 +2361,14 @@ function CalendarStateProvider({
       recordHistory(action, changes);
       selectEvent(copy.id);
       announce(
-        `${describeEventAction(action, copy)}, ${describeEventTime(toDisplayEvent(copy, displayTimeZone), hourCycle, locale)}`,
+        t("{action}, {time}", {
+          action: describeEventAction(action, copy, locale),
+          time: describeEventTime(
+            toDisplayEvent(copy, displayTimeZone),
+            hourCycle,
+            locale,
+          ),
+        }),
       );
     },
     [
@@ -2333,6 +2376,7 @@ function CalendarStateProvider({
       recordHistory,
       selectEvent,
       announce,
+      t,
       hourCycle,
       locale,
       displayTimeZone,
@@ -2413,13 +2457,14 @@ function CalendarStateProvider({
       future: [...history.future, entry],
     });
     if (!selectGroupStep(entry, "undo")) selectChangedEvent(changes);
-    announce(describeHistoryStep(entry, "undo"));
+    announce(describeHistoryStep(entry, "undo", locale));
   }, [
     history,
     commitChanges,
     selectGroupStep,
     selectChangedEvent,
     announce,
+    locale,
     afterSeriesChange,
   ]);
 
@@ -2437,13 +2482,14 @@ function CalendarStateProvider({
       future: history.future.slice(0, -1),
     });
     if (!selectGroupStep(entry, "redo")) selectChangedEvent(entry.changes);
-    announce(describeHistoryStep(entry, "redo"));
+    announce(describeHistoryStep(entry, "redo", locale));
   }, [
     history,
     commitChanges,
     selectGroupStep,
     selectChangedEvent,
     announce,
+    locale,
     afterSeriesChange,
   ]);
 
@@ -2891,11 +2937,13 @@ function CalendarStateProvider({
 
   const {
     monthName: headerMonthName,
+    shortMonthName: headerShortMonthName,
     year,
     weekNumber,
   } = getCalendarHeaderInfo(headerDate, weekStartsOn, locale, headerRangeEnd);
   // Year view's header names the year alone
   const monthName = view === "year" ? "" : headerMonthName;
+  const shortMonthName = view === "year" ? "" : headerShortMonthName;
 
   // Derived from the provider's own period, not the live `visibleDays`, so a
   // horizontal scroll moves it once it snaps instead of at every day it passes
@@ -3082,6 +3130,7 @@ function CalendarStateProvider({
       travelToTimeZone,
       highlightedDate,
       monthName,
+      shortMonthName,
       year,
       weekNumber,
       goToToday,
@@ -3145,6 +3194,7 @@ function CalendarStateProvider({
       travelToTimeZone,
       highlightedDate,
       monthName,
+      shortMonthName,
       year,
       weekNumber,
       goToToday,
@@ -3508,7 +3558,13 @@ export function useCalendar<
  * returns the defaults.
  */
 export function useCalendarConfig(): CalendarConfig {
-  return React.useContext(CalendarConfigContext);
+  const config =
+    React.useContext(CalendarConfigContext) ?? DEFAULT_CALENDAR_CONFIG;
+  const { locale } = useCalendarI18n();
+  return React.useMemo(
+    () => (config.locale === locale ? config : { ...config, locale }),
+    [config, locale],
+  );
 }
 
 /**

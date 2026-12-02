@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays } from "date-fns";
 
 import { getChangedEventId, getPastedEventTimes } from "@/lib/event-history";
 import { expandRecurringEvents, getOccurrenceRemoval } from "@/lib/recurrence";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 import type {
   CalendarEvent,
   CalendarNoticeInput,
@@ -21,19 +22,19 @@ export type SelectionAction =
 
 /** Notion Calendar's toast for an action on several events */
 const GROUP_NOTICES: Record<"delete" | "cut" | "copy", string> = {
-  delete: "events deleted",
-  cut: "events cut",
-  copy: "events copied to clipboard",
+  delete: "{count} events deleted",
+  cut: "{count} events cut",
+  copy: "{count} events copied to clipboard",
 };
 
 /** What the live region reads after an action on several events */
 const GROUP_ANNOUNCEMENTS: Record<SelectionAction, string> = {
-  delete: "Deleted",
-  cut: "Cut",
-  copy: "Copied",
-  duplicate: "Duplicated",
-  paste: "Pasted",
-  move: "Moved",
+  delete: "Deleted {count} events",
+  cut: "Cut {count} events",
+  copy: "Copied {count} events",
+  duplicate: "Duplicated {count} events",
+  paste: "Pasted {count} events",
+  move: "Moved {count} events",
 };
 
 /**
@@ -195,14 +196,17 @@ export function getGroupMoveTimes(
 export function describeGroupNotice(
   action: "delete" | "cut" | "copy",
   count: number,
+  locale?: CalendarLocale,
 ): CalendarNoticeInput {
-  return { message: `${count} ${GROUP_NOTICES[action]}` };
+  const { t } = createCalendarI18n(locale);
+  return { message: t(GROUP_NOTICES[action], { count }) };
 }
 
 /** What to announce after an action on several events: "Deleted 3 events" */
 export function describeGroupAction(
   action: SelectionAction,
   count: number,
+  locale?: CalendarLocale,
 ): string {
-  return `${GROUP_ANNOUNCEMENTS[action]} ${count} events`;
+  return createCalendarI18n(locale).t(GROUP_ANNOUNCEMENTS[action], { count });
 }

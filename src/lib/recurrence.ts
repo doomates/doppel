@@ -11,6 +11,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { Locale } from "date-fns";
+import { createCalendarI18n } from "@/lib/calendar-locale";
 
 import {
   fromDisplayEvent,
@@ -228,16 +229,32 @@ export function isSameRecurrenceRule(
 /** "1st", "2nd", "3rd", "4th", or "last" */
 function formatWeekOfMonth(
   week: NormalizedRecurrenceRule["weekOfMonth"],
+  locale: Locale,
 ): string {
-  if (week === -1) return "last";
-  return ["1st", "2nd", "3rd", "4th"][week - 1];
+  const { t } = createCalendarI18n(locale);
+  if (week === -1) return t("last");
+  return t(["1st", "2nd", "3rd", "4th"][week - 1]);
 }
 
+const EVERY: Record<RecurrenceFrequency, string> = {
+  daily: "Every day",
+  weekly: "Every week",
+  monthly: "Every month",
+  yearly: "Every year",
+};
+
+const EVERY_INTERVAL: Record<RecurrenceFrequency, string> = {
+  daily: "Every {interval} days",
+  weekly: "Every {interval} weeks",
+  monthly: "Every {interval} months",
+  yearly: "Every {interval} years",
+};
+
 /** "Every week", "Every 2 weeks" */
-function formatEvery(rule: NormalizedRecurrenceRule): string {
-  const unit = RECURRENCE_UNITS[rule.frequency];
-  if (rule.interval === 1) return `Every ${unit}`;
-  return `Every ${rule.interval} ${unit}s`;
+function formatEvery(rule: NormalizedRecurrenceRule, locale: Locale): string {
+  const { t } = createCalendarI18n(locale);
+  if (rule.interval === 1) return t(EVERY[rule.frequency]);
+  return t(EVERY_INTERVAL[rule.frequency], { interval: rule.interval });
 }
 
 /** "until Dec 6", "until Jan 4, 2028" or "for 7 times"; empty when it never ends */
@@ -246,11 +263,23 @@ function formatEnd(
   start: Date,
   locale: Locale,
 ): string {
+  const { language, t } = createCalendarI18n(locale);
   if (rule.end.type === "never") return "";
-  if (rule.end.type === "after") return `for ${rule.end.count} times`;
-
-  const pattern = isSameYear(rule.end.date, start) ? "MMM d" : "MMM d, yyyy";
-  return `until ${format(rule.end.date, pattern, { locale })}`;
+  if (rule.end.type === "after") {
+    return t("for {count} times", { count: rule.end.count });
+  }
+  const sameYear = isSameYear(rule.end.date, start);
+  const pattern =
+    language === "zh-CN"
+      ? sameYear
+        ? "M月d日"
+        : "yyyy年M月d日"
+      : sameYear
+        ? "MMM d"
+        : "MMM d, yyyy";
+  return t("until {date}", {
+    date: format(rule.end.date, pattern, { locale }),
+  });
 }
 
 /** "Mon, Wed, Sun", Monday first */
@@ -261,7 +290,7 @@ function formatWeekdays(
 ): string {
   return WEEKDAY_DISPLAY_ORDER.filter((day) => weekdays.includes(day))
     .map((day) => format(setDay(start, day), "EEE", { locale }))
-    .join(", ");
+    .join(createCalendarI18n(locale).t(", "));
 }
 
 /** "on the 1st Sat", "on the last Mon", or "on the 7th" */
@@ -270,11 +299,18 @@ function formatMonthlyDay(
   start: Date,
   locale: Locale,
 ): string {
+  const { language, t } = createCalendarI18n(locale);
   if (rule.monthlyBy === "day-of-month") {
-    return `on the ${format(start, "do", { locale })}`;
+    return t("on the {dayOfMonth}", {
+      dayOfMonth: format(start, language === "zh-CN" ? "d日" : "do", {
+        locale,
+      }),
+    });
   }
-  const weekday = format(start, "EEE", { locale });
-  return `on the ${formatWeekOfMonth(rule.weekOfMonth)} ${weekday}`;
+  return t("on the {ordinal} {weekday}", {
+    ordinal: formatWeekOfMonth(rule.weekOfMonth, locale),
+    weekday: format(start, "EEE", { locale }),
+  });
 }
 
 /**
@@ -289,20 +325,24 @@ export function describeRecurrenceRule(
   start: Date,
   locale: Locale,
 ): RecurrenceLabel {
+  const { language, t } = createCalendarI18n(locale);
   const normalized = normalizeRecurrenceRule(rule, start);
   const end = formatEnd(normalized, start, locale);
-  const withEnd = (detail: string) => [detail, end].filter(Boolean).join(" ");
-  const main = formatEvery(normalized);
+  const withEnd = (detail: string) =>
+    detail && end ? t("{detail} {end}", { detail, end }) : detail || end;
+  const main = formatEvery(normalized, locale);
 
   if (normalized.frequency === "weekly") {
     const days = normalized.weekdays.join();
     if (normalized.interval === 1 && days === WEEKDAYS.join()) {
-      return { main: "Every weekday", detail: withEnd("") };
+      return { main: t("Every weekday"), detail: end };
     }
     if (normalized.interval === 1 && days === WEEKEND_DAYS.join()) {
-      return { main: "Every weekend day", detail: withEnd("") };
+      return { main: t("Every weekend day"), detail: end };
     }
-    const on = `on ${formatWeekdays(normalized.weekdays, start, locale)}`;
+    const on = t("on {weekdays}", {
+      weekdays: formatWeekdays(normalized.weekdays, start, locale),
+    });
     return { main, detail: withEnd(on) };
   }
 
@@ -314,11 +354,15 @@ export function describeRecurrenceRule(
   }
 
   if (normalized.frequency === "yearly") {
-    const on = `on ${format(start, "MMM d", { locale })}`;
+    const on = t("on {date}", {
+      date: format(start, language === "zh-CN" ? "M月d日" : "MMM d", {
+        locale,
+      }),
+    });
     return { main, detail: withEnd(on) };
   }
 
-  return { main, detail: withEnd("") };
+  return { main, detail: end };
 }
 
 /**
@@ -330,7 +374,9 @@ export function formatRecurrenceRule(
   locale: Locale,
 ): string {
   const { main, detail } = describeRecurrenceRule(rule, start, locale);
-  return [main, detail].filter(Boolean).join(" ");
+  return detail
+    ? createCalendarI18n(locale).t("{main} {detail}", { main, detail })
+    : main;
 }
 
 /**

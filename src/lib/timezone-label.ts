@@ -1,16 +1,19 @@
-/** Locale used to format the timezone label ("EDT", "GMT-3", "GMT+5:30"). */
-const TIMEZONE_LABEL_LOCALE = "en-US";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 
 /**
  * Returns the short timezone label for `date` in `timeZone` (the runtime's
  * zone when omitted), e.g. "EDT", "UTC", "GMT-3" or "GMT+5:30".
  *
- * Zones without an English abbreviation are reported by `Intl` as a GMT
+ * Zones without a localized abbreviation are reported by `Intl` as a GMT
  * offset, which is returned as-is so every zone gets a visible label.
  * Returns an empty string only if the runtime provides no timezone name.
  */
-export function getTimeZoneLabel(date: Date, timeZone?: string): string {
-  const parts = new Intl.DateTimeFormat(TIMEZONE_LABEL_LOCALE, {
+export function getTimeZoneLabel(
+  date: Date,
+  timeZone?: string,
+  locale?: CalendarLocale,
+): string {
+  const parts = new Intl.DateTimeFormat(createCalendarI18n(locale).language, {
     timeZone,
     timeZoneName: "short",
   }).formatToParts(date);
@@ -23,9 +26,13 @@ export function getTimeZoneLabel(date: Date, timeZone?: string): string {
  * "America/Sao_Paulo". Zones without one ("UTC", "Etc/GMT+3") return an
  * empty string.
  */
-export function getTimeZoneCity(timeZone: string): string {
+export function getTimeZoneCity(
+  timeZone: string,
+  locale?: CalendarLocale,
+): string {
   if (!timeZone.includes("/") || timeZone.startsWith("Etc/")) return "";
-  return timeZone.slice(timeZone.lastIndexOf("/") + 1).replace(/_/g, " ");
+  const city = timeZone.slice(timeZone.lastIndexOf("/") + 1).replace(/_/g, " ");
+  return createCalendarI18n(locale).t(city);
 }
 
 /**
@@ -34,16 +41,20 @@ export function getTimeZoneCity(timeZone: string): string {
  * when omitted). Zones without a city return the label alone, and a name
  * the runtime doesn't know ("Mars/Olympus") is returned as given.
  */
-export function getTimeZoneDisplayName(date: Date, timeZone?: string): string {
+export function getTimeZoneDisplayName(
+  date: Date,
+  timeZone?: string,
+  locale?: CalendarLocale,
+): string {
   const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   let label: string;
   try {
-    label = getTimeZoneLabel(date, zone);
+    label = getTimeZoneLabel(date, zone, locale);
   } catch {
     // `Intl` throws a RangeError on an unknown zone
     return zone;
   }
-  const city = getTimeZoneCity(zone);
+  const city = getTimeZoneCity(zone, locale);
   if (!city) return label;
   return `${label} ${city}`;
 }

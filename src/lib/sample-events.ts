@@ -1,5 +1,5 @@
 import { addDays, startOfWeek } from "date-fns";
-import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-i18n";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
 
 import type {
   DetailedCalendarEvent,

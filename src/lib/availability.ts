@@ -2,6 +2,8 @@ import { addDays, format, isSameDay, isSameYear, startOfDay } from "date-fns";
 import type { Locale } from "date-fns";
 
 import { getTimeZoneLabel } from "@/lib/timezone-label";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
+import { formatDateDisplay } from "@/lib/time-input";
 import type {
   AvailabilityRange,
   AvailabilityTextOptions,
@@ -112,6 +114,7 @@ export function formatAvailabilityTimeRange(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
+  const { t } = createCalendarI18n(locale);
   const { startMinutes, endMinutes } = getRangeMinutes(range);
   const start = formatClockTime(startMinutes, hourCycle);
   const end = formatClockTime(endMinutes, hourCycle);
@@ -122,8 +125,10 @@ export function formatAvailabilityTimeRange(
   // 1440 is midnight at the end of the day: its AM is not the start's AM
   const sharesPeriod =
     startPeriod === endPeriod && endMinutes < MINUTES_PER_DAY;
-  if (sharesPeriod) return `${start}-${end} ${endPeriod}`;
-  return `${start} ${startPeriod} - ${end} ${endPeriod}`;
+  if (sharesPeriod) {
+    return t("{start}-{end} {period}", { start, end, period: endPeriod });
+  }
+  return `${t("{time} {period}", { time: start, period: startPeriod })} - ${t("{time} {period}", { time: end, period: endPeriod })}`;
 }
 
 /**
@@ -137,35 +142,45 @@ function formatAvailabilityDay(
   locale: Locale,
   position: DayPosition,
 ): string {
-  const pattern = isSameYear(day, now) ? "EEE MMM d" : "EEE MMM d, yyyy";
-  const date = format(day, pattern, { locale });
+  const { language, t } = createCalendarI18n(locale);
+  const date = isSameYear(day, now)
+    ? formatDateDisplay(day, locale)
+    : format(
+        day,
+        language === "zh-CN" ? "yyyy年M月d日 EEE" : "EEE MMM d, yyyy",
+        { locale },
+      );
   const relative = isSameDay(day, now)
-    ? "today"
+    ? t(position === "line-start" ? "Today" : "today")
     : isSameDay(day, addDays(now, 1))
-      ? "tomorrow"
+      ? t(position === "line-start" ? "Tomorrow" : "tomorrow")
       : null;
   if (!relative) return date;
-  const word =
-    position === "line-start"
-      ? relative[0].toUpperCase() + relative.slice(1)
-      : relative;
-  return `${word} ${date}`;
+  return t("{day} {date}", { day: relative, date });
 }
 
 /** "a", "a or b", "a, b or c": the times of one day */
-function joinWithOr(parts: string[]): string {
+function joinWithOr(parts: string[], locale: Locale): string {
   if (parts.length < 2) return parts.join("");
-  return `${parts.slice(0, -1).join(", ")} or ${parts[parts.length - 1]}`;
+  const { t } = createCalendarI18n(locale);
+  return t("{first} or {last}", {
+    first: parts.slice(0, -1).join(t(", ")),
+    last: parts[parts.length - 1],
+  });
 }
 
 /** A meeting length as the scheduling text says it: "30 min", "1 hour", "1 hour 30 min", "2 hours" */
-export function formatMeetingDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+export function formatMeetingDuration(
+  minutes: number,
+  locale?: CalendarLocale,
+): string {
+  const { t } = createCalendarI18n(locale);
+  if (minutes < 60) return t("{minutes} min", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  const hourText = hours === 1 ? "1 hour" : `${hours} hours`;
+  const hourText = hours === 1 ? t("1 hour") : t("{hours} hours", { hours });
   if (rest === 0) return hourText;
-  return `${hourText} ${rest} min`;
+  return t("{hours} {minutes} min", { hours: hourText, minutes: rest });
 }
 
 /**
@@ -190,11 +205,12 @@ export function formatAvailabilityText(
   {
     durationMinutes,
     hourCycle,
-    locale,
+    locale: localeInput,
     now = new Date(),
     link,
   }: AvailabilityTextOptions,
 ): string {
+  const { locale, t } = createCalendarI18n(localeInput);
   const merged = mergeAvailabilityRanges(ranges);
   if (merged.length === 0) return "";
 
@@ -209,33 +225,54 @@ export function formatAvailabilityText(
     days.push({ day: startOfDay(range.start), times: [time] });
   }
 
-  const duration = formatMeetingDuration(durationMinutes);
-  const zone = getTimeZoneLabel(merged[0].start);
+  const duration = formatMeetingDuration(durationMinutes, locale);
+  const zone = getTimeZoneLabel(merged[0].start, undefined, locale);
   const lines: string[] = [];
 
   if (merged.length === 1) {
     const day = formatAvailabilityDay(days[0].day, now, locale, "inline");
     lines.push(
-      `Would ${duration} anytime ${day}, ${days[0].times[0]} (${zone}) work for you?`,
+      t("Would {duration} anytime {day}, {time} ({zone}) work for you?", {
+        duration,
+        day,
+        time: days[0].times[0],
+        zone,
+      }),
     );
   } else if (days.length === 1) {
     const day = formatAvailabilityDay(days[0].day, now, locale, "inline");
     lines.push(
-      `Would ${duration} during any of these times (all in ${zone}) ${day} work for you?`,
+      t(
+        "Would {duration} during any of these times (all in {zone}) {day} work for you?",
+        {
+          duration,
+          zone,
+          day,
+        },
+      ),
       ...days[0].times.map((time) => `- ${time}`),
     );
   } else {
     lines.push(
-      `Would ${duration} during any of these times (all in ${zone}) work for you?`,
+      t(
+        "Would {duration} during any of these times (all in {zone}) work for you?",
+        {
+          duration,
+          zone,
+        },
+      ),
       ...days.map(({ day, times }) => {
         const label = formatAvailabilityDay(day, now, locale, "line-start");
-        return `- ${label}, ${joinWithOr(times)}`;
+        return `- ${t("{date}, {time}", { date: label, time: joinWithOr(times, locale) })}`;
       }),
     );
   }
 
   if (link) {
-    lines.push("", `You can just let me know or confirm here: ${link}`);
+    lines.push(
+      "",
+      t("You can just let me know or confirm here: {link}", { link }),
+    );
   }
   return lines.join("\n");
 }

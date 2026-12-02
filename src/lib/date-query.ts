@@ -15,6 +15,11 @@ import { enUS } from "date-fns/locale";
 import type { Locale } from "date-fns";
 
 import type { WeekStartsOn } from "@/components/calendar-types";
+import {
+  createCalendarI18n,
+  formatCalendarDate,
+  type CalendarLocale,
+} from "@/lib/calendar-locale";
 
 /** What a typed date counts from, and how it reads month and day names */
 export interface DateQueryOptions {
@@ -25,7 +30,7 @@ export interface DateQueryOptions {
    * ("12/25" in en-US, "25/12" in en-GB). English names always work too.
    * Defaults to en-US
    */
-  locale?: Locale;
+  locale?: CalendarLocale;
   /**
    * Day the week starts on, for "next week" and "next friday". Defaults to
    * the locale's first day
@@ -91,6 +96,26 @@ const UNIT_WORDS: Record<string, QueryUnit> = {
 
 /** Words dropped before reading a date: "the 25th of december", "25 de dezembro" */
 const FILLER_WORDS = new Set(["the", "of", "on", "de", "del"]);
+
+const CHINESE_DAYS: Readonly<Record<string, number>> = {
+  今天: 0,
+  今日: 0,
+  昨天: -1,
+  昨日: -1,
+  前天: -2,
+  明天: 1,
+  明日: 1,
+  后天: 2,
+};
+
+const CHINESE_UNITS: Readonly<Record<string, QueryUnit>> = {
+  天: "day",
+  周: "week",
+  星期: "week",
+  月: "month",
+  个月: "month",
+  年: "year",
+};
 
 /** Adds an amount of a unit to a day */
 const ADD_UNIT: Record<QueryUnit, (date: Date, amount: number) => Date> = {
@@ -341,6 +366,67 @@ function readNamedDate(
   return calendarDay(readYear(secondNumber), month, Number(firstNumber));
 }
 
+function readChineseDate(
+  text: string,
+  today: Date,
+  weekStartsOn: WeekStartsOn,
+): Date | null {
+  const compact = text.replace(/\s+/g, "");
+  if (Object.prototype.hasOwnProperty.call(CHINESE_DAYS, compact)) {
+    return addDays(today, CHINESE_DAYS[compact]);
+  }
+
+  const date = /^(?:(\d{4})年)?(\d{1,2})月(?:(\d{1,2})[日号]?)?$/.exec(
+    compact.replace(/(?:星期|周)[日天一二三四五六]$/, ""),
+  );
+  if (date) {
+    const [, year, monthText, day] = date;
+    const month = Number(monthText) - 1;
+    if (month < 0 || month > 11) return null;
+    if (year) return calendarDay(Number(year), month, Number(day ?? 1));
+    return day
+      ? nextCalendarDay(month, Number(day), today)
+      : nearestMonthStart(month, today);
+  }
+  const year = /^(\d{4})年$/.exec(compact);
+  if (year) return calendarDay(Number(year[1]), 0, 1);
+  const day = /^(\d{1,2})[日号]$/.exec(compact);
+  if (day) return nextDayOfMonth(Number(day[1]), today);
+
+  const offset = /^(\d+)(天|周|星期|月|个月|年)(前|后)$/.exec(compact);
+  if (offset) {
+    return ADD_UNIT[CHINESE_UNITS[offset[2]]](
+      today,
+      Number(offset[1]) * (offset[3] === "前" ? -1 : 1),
+    );
+  }
+
+  const weekday = /^(上|本|这|下)?(?:周|星期|礼拜)([日天一二三四五六])$/.exec(
+    compact,
+  );
+  if (weekday) {
+    const direction =
+      weekday[1] === "上"
+        ? -1
+        : weekday[1] === "下"
+          ? 1
+          : weekday[1]
+            ? 0
+            : null;
+    return weekdayDate(
+      "日一二三四五六".indexOf(weekday[2].replace("天", "日")),
+      direction,
+      today,
+      weekStartsOn,
+    );
+  }
+
+  const period = /^(上|本|这|下)(周|星期|月|个月|年)$/.exec(compact);
+  if (!period) return null;
+  const direction = period[1] === "上" ? -1 : period[1] === "下" ? 1 : 0;
+  return periodStart(CHINESE_UNITS[period[2]], direction, today, weekStartsOn);
+}
+
 /**
  * Reads a date typed into Go to date, or returns null when the text isn't
  * one. Accepts, case-insensitively:
@@ -364,18 +450,26 @@ function readNamedDate(
  */
 export function parseDateQuery(
   text: string,
-  { today: todayInput, locale = enUS, weekStartsOn }: DateQueryOptions,
+  { today: todayInput, locale: localeInput, weekStartsOn }: DateQueryOptions,
 ): Date | null {
+  const { language, locale } = createCalendarI18n(localeInput);
   const today = startOfDay(todayInput);
   const weekStart = weekStartsOn ?? locale.options?.weekStartsOn ?? 0;
-  const normalized = normalizeName(text.trim())
+  const normalized = normalizeName(text.normalize("NFKC").trim())
     .replace(/,/g, " ")
     .replace(/(\d)(?:st|nd|rd|th)\b/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
   if (normalized.length === 0) return null;
 
-  if (normalized in DAY_WORDS) return addDays(today, DAY_WORDS[normalized]);
+  if (language === "zh-CN") {
+    const chineseDate = readChineseDate(normalized, today, weekStart);
+    if (chineseDate) return chineseDate;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(DAY_WORDS, normalized)) {
+    return addDays(today, DAY_WORDS[normalized]);
+  }
 
   const offset = readOffset(normalized, today);
   if (offset) return startOfDay(offset);
@@ -387,7 +481,10 @@ export function parseDateQuery(
   if (words.length === 0) return null;
 
   // "next week", "this month", "next friday", "last fri"
-  if (words.length === 2 && words[0] in DIRECTION_WORDS) {
+  if (
+    words.length === 2 &&
+    Object.prototype.hasOwnProperty.call(DIRECTION_WORDS, words[0])
+  ) {
     const direction = DIRECTION_WORDS[words[0]];
     const unit = UNIT_WORDS[words[1]];
     if (unit && words[1].length > 1) {
@@ -432,12 +529,16 @@ export function parseDateQuery(
 export function formatDateQueryResult(
   date: Date,
   today: Date,
-  locale: Locale = enUS,
+  locale?: CalendarLocale,
 ): string {
-  return new Intl.DateTimeFormat(locale.code, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
-  }).format(date);
+  return formatCalendarDate(
+    date,
+    {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+    },
+    locale,
+  );
 }

@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { getTimeZoneDisplayName, getTimeZoneLabel } from "@/lib/timezone-label";
 
 /**
@@ -27,9 +28,10 @@ function getServerSnapshot(): string {
  * (no SSR) get the real label on the first render.
  */
 export function useTimeZoneLabel(timeZone?: string): string {
+  const { locale } = useCalendarI18n();
   const getClientSnapshot = React.useCallback(
-    () => getTimeZoneLabel(new Date(), timeZone),
-    [timeZone],
+    () => getTimeZoneLabel(new Date(), timeZone, locale),
+    [timeZone, locale],
   );
   return React.useSyncExternalStore(
     subscribe,
@@ -44,9 +46,10 @@ export function useTimeZoneLabel(timeZone?: string): string {
  * `useTimeZoneLabel`, it is empty on the server and during hydration.
  */
 export function useTimeZoneDisplayName(timeZone?: string): string {
+  const { locale } = useCalendarI18n();
   const getClientSnapshot = React.useCallback(
-    () => getTimeZoneDisplayName(new Date(), timeZone),
-    [timeZone],
+    () => getTimeZoneDisplayName(new Date(), timeZone, locale),
+    [timeZone, locale],
   );
   return React.useSyncExternalStore(
     subscribe,
