@@ -63,7 +63,9 @@ function QuickJump() {
           className="capitalize"
           onClick={() => switchView(option)}
         >
-          {t(option.charAt(0).toUpperCase() + option.slice(1))}
+          {language === "en-US"
+            ? option
+            : t(option.charAt(0).toUpperCase() + option.slice(1))}
         </Button>
       ))}
       <p className="ml-auto text-xs text-muted-foreground tabular-nums">
