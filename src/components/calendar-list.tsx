@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { ChevronRight, Eye, EyeOff, Rss } from "lucide-react";
 
@@ -57,6 +58,7 @@ export function CalendarList({
   defaultHiddenCalendarIds = NO_HIDDEN_CALENDARS,
   onHiddenCalendarIdsChange,
 }: CalendarListProps) {
+  const { t } = useCalendarI18n();
   const config = useCalendarConfig();
   const calendars = calendarsProp ?? config.calendars;
   const [hiddenCalendarIds, setHiddenCalendarIds] = useControllableState({
@@ -81,7 +83,7 @@ export function CalendarList({
   return (
     <>
       {groups.map((group, index) => (
-        <React.Fragment key={group.email ?? NO_ACCOUNT_LABEL}>
+        <React.Fragment key={group.email ?? t(NO_ACCOUNT_LABEL)}>
           <SidebarGroup className="py-0">
             <Collapsible defaultOpen className="group/collapsible">
               <SidebarGroupLabel
@@ -90,7 +92,7 @@ export function CalendarList({
               >
                 <CollapsibleTrigger>
                   <span className="truncate">
-                    {group.email ?? NO_ACCOUNT_LABEL}
+                    {group.email ?? t(NO_ACCOUNT_LABEL)}
                   </span>
                   {/* Open state: Radix sets data-state on the root, Base UI data-panel-open on the trigger */}
                   <ChevronRight className="ml-auto shrink-0 opacity-0 transition-transform group-hover/label:opacity-100 group-data-[state=open]/collapsible:rotate-90 group-data-panel-open/label:rotate-90" />
@@ -133,7 +135,10 @@ export function CalendarList({
                             <span
                               role="button"
                               tabIndex={0}
-                              aria-label={`${isVisible ? "Hide" : "Show"} ${calendar.name}`}
+                              aria-label={t(
+                                isVisible ? "Hide {name}" : "Show {name}",
+                                { name: calendar.name },
+                              )}
                               className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm opacity-0 hover:bg-sidebar-accent group-hover/calendar-item:opacity-100"
                               onClick={(e) => {
                                 e.stopPropagation();

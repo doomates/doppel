@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { useId, useRef } from "react";
 import {
   isSameMonth,
@@ -117,6 +118,7 @@ export function MonthViewDayCell({
   className,
 }: MonthViewDayCellProps) {
   const dayNumber = date.getDate();
+  const { t } = useCalendarI18n();
   const { calendars, locale, timeZone } = useCalendarConfig();
   // The event being created: its days are tinted while it is a draft nothing
   // was typed into, and its details popover (EventDraftPopover) opens
@@ -399,11 +401,16 @@ export function MonthViewDayCell({
               <button
                 key={`more-${index}`}
                 type="button"
-                aria-label={`Show ${slot.count} more ${slot.count === 1 ? "event" : "events"} on ${fullDate}`}
+                aria-label={t(
+                  slot.count === 1
+                    ? "Show 1 more event on {date}"
+                    : "Show {count} more events on {date}",
+                  { count: slot.count, date: fullDate },
+                )}
                 onClick={() => onMoreClick?.(date)}
                 className="px-1 py-0.5 text-xs font-bold text-foreground rounded-sm text-left cursor-default select-none"
               >
-                {slot.count} more
+                {t("{count} more", { count: slot.count })}
               </button>
             );
           }

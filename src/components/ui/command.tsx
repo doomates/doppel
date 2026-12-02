@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { SearchIcon } from "lucide-react";
@@ -30,8 +31,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title,
+  description,
   children,
   className,
   overlayClassName,
@@ -44,11 +45,14 @@ function CommandDialog({
   overlayClassName?: string;
   showCloseButton?: boolean;
 }) {
+  const { t } = useCalendarI18n();
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle>{title ?? t("Command Palette")}</DialogTitle>
+        <DialogDescription>
+          {description ?? t("Search for a command to run...")}
+        </DialogDescription>
       </DialogHeader>
       <DialogContent
         className={cn("overflow-hidden p-0", className)}

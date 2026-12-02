@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { addDays, startOfDay } from "date-fns";
 
@@ -139,6 +140,7 @@ interface FreeTimeBlockProps {
  * column, so a double-click or a drag on it creates an event there.
  */
 export function FreeTimeBlock({ span, hourHeight }: FreeTimeBlockProps) {
+  const { t } = useCalendarI18n();
   const { dayStartHour, dayEndHour, hourCycle, locale } = useCalendarConfig();
   const dayStart = startOfDay(span.start);
   const visibleStart = dayStartHour * 60;
@@ -159,7 +161,7 @@ export function FreeTimeBlock({ span, hourHeight }: FreeTimeBlockProps) {
     <div
       data-free-time=""
       role="note"
-      aria-label={`Everyone free, ${label}`}
+      aria-label={t("Everyone free, {time}", { time: label })}
       className="pointer-events-none absolute inset-x-0 overflow-hidden rounded-sm border border-dashed border-event-green-border/60 bg-event-green-bg/40 dark:bg-event-green-bg/30"
       style={{ top: (top / 60) * hourHeight, height: heightPx }}
     >
@@ -168,7 +170,7 @@ export function FreeTimeBlock({ span, hourHeight }: FreeTimeBlockProps) {
           aria-hidden
           className="text-event-green block truncate px-1 pt-0.5 text-[10px] leading-tight font-medium"
         >
-          Free
+          {t("Free")}
         </span>
       )}
     </div>

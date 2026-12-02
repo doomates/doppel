@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 
 import { isTypingTarget } from "@/hooks/use-calendar-shortcuts";
@@ -99,6 +100,7 @@ export function SchedulingProvider({
   children,
 }: SchedulingProviderProps) {
   const { view, switchView, clearSelection } = useCalendar();
+  const { t } = useCalendarI18n();
   const { hourCycle, locale } = useCalendarConfig();
   const { showNotice } = useCalendarNotice();
   // `null` on the server and during hydration, when nothing is marked yet
@@ -191,7 +193,7 @@ export function SchedulingProvider({
       setRanges(ranges.filter((range) => range.id !== id));
       setSelectedRangeId((selected) => (selected === id ? null : selected));
       showNotice({
-        message: RANGE_DELETED_MESSAGE,
+        message: t(RANGE_DELETED_MESSAGE),
         onUndo: () => {
           if (!isPickingRef.current) return;
           setRanges((current) =>
@@ -200,15 +202,15 @@ export function SchedulingProvider({
         },
       });
     },
-    [ranges, showNotice],
+    [ranges, showNotice, t],
   );
 
   const copyText = React.useCallback(async () => {
     if (!text) return false;
     const copied = await writeClipboardText(text);
-    showNotice({ message: copied ? COPIED_MESSAGE : COPY_FAILED_MESSAGE });
+    showNotice({ message: t(copied ? COPIED_MESSAGE : COPY_FAILED_MESSAGE) });
     return copied;
-  }, [text, showNotice]);
+  }, [text, showNotice, t]);
 
   const copyAndFinish = React.useCallback(async () => {
     if (await copyText()) cancelPicking();

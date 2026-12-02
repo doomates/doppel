@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { Info, X } from "lucide-react";
 
@@ -58,12 +59,13 @@ export function CalendarToaster({
   duration = DEFAULT_TOAST_DURATION_MS,
   className,
 }: CalendarToasterProps) {
+  const { t } = useCalendarI18n();
   const { notice, dismissNotice } = useCalendarNotice();
   if (!notice) return null;
 
   return (
     <section
-      aria-label={TOASTER_LABEL}
+      aria-label={t(TOASTER_LABEL)}
       className={cn(
         "pointer-events-none absolute right-4 bottom-4 z-40 flex max-w-[calc(100%-2rem)] justify-end",
         className,
@@ -82,6 +84,7 @@ export function CalendarToaster({
 
 /** One toast, with its own timer */
 function CalendarToast({ notice, duration, onDismiss }: CalendarToastProps) {
+  const { t } = useCalendarI18n();
   const { id, message, title, onUndo } = notice;
   /** The pending fade or close */
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -186,14 +189,14 @@ function CalendarToast({ notice, duration, onDismiss }: CalendarToastProps) {
               )}
               onClick={handleUndo}
             >
-              Undo
+              {t("Undo")}
             </button>
           </div>
         ) : null}
       </div>
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("Close")}
         className={cn(
           TOAST_BUTTON_CLASS,
           "absolute top-2 right-2 p-0.5 text-calendar-menu-foreground/40 hover:text-calendar-menu-foreground",

@@ -346,7 +346,7 @@ export function TimeGrid({
       return {
         timeZone: columnZone,
         kind: kind(index),
-        label: getTimeZoneLabel(instant, columnZone),
+        label: getTimeZoneLabel(instant, columnZone, locale),
         hourLabels: hours.map((slot) =>
           formatTimeOfDayLabel(
             slot.hour * 60 + offsetMinutes,

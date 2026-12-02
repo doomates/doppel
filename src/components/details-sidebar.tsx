@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import {
   ArrowLeft,
@@ -48,14 +49,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resolveEventColorStyle } from "@/lib/event-utils";
+import type { CalendarI18n } from "@/lib/calendar-locale";
+import { formatTimeRange, resolveEventColorStyle } from "@/lib/event-utils";
 import { expandRecurringEvents } from "@/lib/recurrence";
 import {
   KEYBOARD_SHORTCUT_GROUPS,
   SHORTCUTS,
   findKeyboardShortcuts,
 } from "@/lib/keyboard-shortcuts";
-import { formatDuration } from "@/lib/time-input";
+import { formatDateDisplay, formatDuration } from "@/lib/time-input";
 import { getZonedNow } from "@/lib/time-zones";
 import type { DetailsSidebarActions } from "@/components/week-view-types";
 
@@ -111,11 +113,8 @@ export const USEFUL_SHORTCUTS: DetailsSidebarShortcut[] = [
 ];
 
 /** "Soon" badge of a listed shortcut that isn't built yet, as in the command menu */
-const SOON_BADGE = (
-  <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] leading-none font-medium">
-    Soon
-  </span>
-);
+const SOON_BADGE_CLASS =
+  "bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] leading-none font-medium";
 
 interface DetailsSidebarProps extends React.ComponentProps<"div"> {
   /** Render as a modal sheet instead of an inline column (phones and tablets) */
@@ -143,45 +142,32 @@ interface DateGroup {
   events: DetailedCalendarEvent[];
 }
 
-function formatTimeRange(event: DetailedCalendarEvent): string {
-  if (event.isAllDay) {
-    return "All day";
-  }
-  const startPeriod = format(event.start, "a");
-  const endPeriod = format(event.end, "a");
-  const endStr = format(event.end, "h:mm a").replace(":00 ", " ");
-
-  if (startPeriod === endPeriod) {
-    const startStr = format(event.start, "h:mm").replace(":00", "");
-    return `${startStr}\u2013${endStr}`;
-  }
-
-  const startStr = format(event.start, "h:mm a").replace(":00 ", " ");
-  return `${startStr}\u2013${endStr}`;
-}
-
 function formatDateHeader(
   date: Date,
   now: Date,
+  { t, locale, language }: CalendarI18n,
 ): {
   label: string;
   isTodayGroup: boolean;
 } {
   if (isSameDay(date, now)) {
-    return { label: "Today", isTodayGroup: true };
+    return { label: t("Today"), isTodayGroup: true };
   }
   if (isSameDay(date, addDays(now, 1))) {
-    return { label: "Tomorrow", isTodayGroup: false };
+    return { label: t("Tomorrow"), isTodayGroup: false };
   }
   if (isSameYear(date, now)) {
-    return { label: format(date, "EEE MMM d"), isTodayGroup: false };
+    return { label: formatDateDisplay(date, locale), isTodayGroup: false };
   }
-  return { label: format(date, "EEE MMM d, yyyy"), isTodayGroup: false };
+  const pattern =
+    language === "zh-CN" ? "yyyy'年'M'月'd'日' EEE" : "EEE MMM d, yyyy";
+  return { label: format(date, pattern, { locale }), isTodayGroup: false };
 }
 
 function groupEventsByDate(
   events: DetailedCalendarEvent[],
   now: Date,
+  i18n: CalendarI18n,
 ): DateGroup[] {
   const grouped = new Map<string, DetailedCalendarEvent[]>();
 
@@ -198,7 +184,7 @@ function groupEventsByDate(
   const groups: DateGroup[] = [];
   for (const [key, groupEvents] of grouped) {
     const date = groupEvents[0].start;
-    const { label, isTodayGroup } = formatDateHeader(date, now);
+    const { label, isTodayGroup } = formatDateHeader(date, now, i18n);
     const sorted = groupEvents.sort(
       (a, b) => a.start.getTime() - b.start.getTime(),
     );
@@ -225,6 +211,8 @@ export function DetailsSidebar({
   className,
   ...props
 }: DetailsSidebarProps) {
+  const i18n = useCalendarI18n();
+  const { t } = i18n;
   const {
     events,
     selectedEvent,
@@ -336,8 +324,8 @@ export function DetailsSidebar({
   }, [pendingFocus, panelOpen, showingAllShortcuts, selectedEvent]);
 
   const foundShortcutGroups = React.useMemo(
-    () => findKeyboardShortcuts(shortcutGroups, shortcutQuery),
-    [shortcutGroups, shortcutQuery],
+    () => findKeyboardShortcuts(shortcutGroups, shortcutQuery, t),
+    [shortcutGroups, shortcutQuery, t],
   );
 
   /** Leaves the full shortcut list for the panel's search and useful shortcuts */
@@ -370,7 +358,7 @@ export function DetailsSidebar({
   const { pastGroups, todayGroup, futureGroups } = React.useMemo(() => {
     // Today and tomorrow on the calendar's clock, like the events
     const now = getZonedNow(timeZone);
-    const allGroups = groupEventsByDate(searchResults, now);
+    const allGroups = groupEventsByDate(searchResults, now, i18n);
     const todayStart = startOfDay(now);
 
     const past: DateGroup[] = [];
@@ -391,7 +379,7 @@ export function DetailsSidebar({
     }
 
     return { pastGroups: past, todayGroup: today, futureGroups: future };
-  }, [searchResults, timeZone]);
+  }, [searchResults, timeZone, i18n]);
 
   const hasUpcomingResults = todayGroup !== null || futureGroups.length > 0;
 
@@ -436,7 +424,7 @@ export function DetailsSidebar({
                 onClick={() => setSearchSelectedEvent(null)}
               >
                 <ArrowLeft className="size-4" />
-                Search
+                {t("Search")}
               </Button>
               <div className="flex-1" />
             </>
@@ -449,8 +437,8 @@ export function DetailsSidebar({
               <input
                 ref={shortcutInputRef}
                 type="text"
-                placeholder="Find keyboard shortcuts"
-                aria-label="Find keyboard shortcuts"
+                placeholder={t("Find keyboard shortcuts")}
+                aria-label={t("Find keyboard shortcuts")}
                 value={shortcutQuery}
                 onChange={(e) => setShortcutQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -465,7 +453,7 @@ export function DetailsSidebar({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Close keyboard shortcuts"
+                aria-label={t("Close keyboard shortcuts")}
                 className="size-7 shrink-0"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -484,7 +472,8 @@ export function DetailsSidebar({
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Search events"
+                placeholder={t("Search events")}
+                aria-label={t("Search events")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="text-foreground placeholder:text-muted-foreground h-7 w-full border-none bg-transparent p-0 text-xs outline-none"
@@ -493,6 +482,7 @@ export function DetailsSidebar({
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label={t("Clear search")}
                   className="size-7 shrink-0 opacity-0 transition-opacity group-hover/search:opacity-100 group-has-[:focus]/search:opacity-100"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -510,6 +500,7 @@ export function DetailsSidebar({
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label={t("Close context panel")}
                 className="size-7 shrink-0"
                 onClick={toggleSidebar}
               >
@@ -517,7 +508,7 @@ export function DetailsSidebar({
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              Close context panel <Kbd className="ml-1">/</Kbd>
+              {t("Close context panel")} <Kbd className="ml-1">/</Kbd>
             </TooltipContent>
           </Tooltip>
         </div>
@@ -551,7 +542,7 @@ export function DetailsSidebar({
         ) : isLoadingResults ? (
           <div className="px-4 pl-8 pt-8">
             <p className={cn(PANEL_CAPTION_CLASS, "text-xs")}>
-              Searching
+              {t("Searching")}
               <AnimatedDots />
             </p>
           </div>
@@ -567,7 +558,7 @@ export function DetailsSidebar({
             ))}
             <div className="px-4 pt-5">
               <p className="-ml-1 text-primary text-xs font-semibold pb-3">
-                Today
+                {t("Today")}
               </p>
               {todayGroup && (
                 <div className="flex flex-col">
@@ -582,7 +573,7 @@ export function DetailsSidebar({
               )}
               {!hasUpcomingResults && (
                 <p className={cn(PANEL_CAPTION_CLASS, "pl-4 pt-1 text-xs")}>
-                  No upcoming results
+                  {t("No upcoming results")}
                 </p>
               )}
             </div>
@@ -597,7 +588,7 @@ export function DetailsSidebar({
         ) : (
           <SidebarGroup className="px-3 pt-6">
             <SidebarGroupLabel className="text-foreground text-xs font-semibold px-0">
-              Useful shortcuts
+              {t("Useful shortcuts")}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <div className="flex flex-col">
@@ -626,8 +617,8 @@ export function DetailsSidebar({
         open={panelOpen}
         onOpenChange={setPanelOpen}
         side="right"
-        title="Context panel"
-        description="Event details, event search and useful shortcuts."
+        title={t("Context panel")}
+        description={t("Event details, event search and useful shortcuts.")}
         className="!bg-calendar-context-panel"
         style={
           {
@@ -784,9 +775,14 @@ function SearchResultItem({
   isPast?: boolean;
   onClick?: (event: DetailedCalendarEvent) => void;
 }) {
-  const { calendars } = useCalendarConfig();
-  const timeRange = formatTimeRange(event);
-  const duration = event.isAllDay ? "" : formatDuration(event.start, event.end);
+  const { t } = useCalendarI18n();
+  const { calendars, hourCycle, locale } = useCalendarConfig();
+  const timeRange = event.isAllDay
+    ? t("All day")
+    : formatTimeRange(event.start, event.end, hourCycle, locale);
+  const duration = event.isAllDay
+    ? ""
+    : formatDuration(event.start, event.end, locale);
   const colors = isPast
     ? SEARCH_RESULT_COLORS.past
     : SEARCH_RESULT_COLORS.future;
@@ -832,12 +828,13 @@ function KeyCaps({ keys }: { keys: string[] }) {
 
 /** A shortcut's keys, and the other keys that do the same after "or" */
 function ShortcutKeys({ shortcut }: { shortcut: KeyboardShortcut }) {
+  const { t } = useCalendarI18n();
   return (
     <>
       <KeyCaps keys={shortcut.keys} />
       {shortcut.alternativeKeys?.map((keys) => (
         <React.Fragment key={keys.join("+")}>
-          <span>or</span>
+          <span>{t("or")}</span>
           <KeyCaps keys={keys} />
         </React.Fragment>
       ))}
@@ -859,10 +856,11 @@ const ALL_SHORTCUTS_ROW_CLASS =
  * muted one ("With a selected event…")
  */
 function AllShortcutsList({ groups }: { groups: KeyboardShortcutGroup[] }) {
+  const { t } = useCalendarI18n();
   if (groups.length === 0) {
     return (
       <p className={cn(PANEL_CAPTION_CLASS, "px-4 pt-6 text-xs")}>
-        No keyboard shortcut found
+        {t("No keyboard shortcut found")}
       </p>
     );
   }
@@ -870,9 +868,9 @@ function AllShortcutsList({ groups }: { groups: KeyboardShortcutGroup[] }) {
   return (
     <div className="flex flex-col gap-5 px-3 pt-6 pb-16">
       {groups.map((group) => (
-        <section key={group.heading} aria-label={group.heading}>
+        <section key={group.heading} aria-label={t(group.heading)}>
           <h3 className="text-foreground pb-1 text-xs font-semibold">
-            {group.heading}
+            {t(group.heading)}
           </h3>
           {group.shortcuts.map((shortcut) => (
             <ShortcutRow
@@ -886,7 +884,7 @@ function AllShortcutsList({ groups }: { groups: KeyboardShortcutGroup[] }) {
           {group.sections?.map((section) => (
             <div key={section.heading} className="pt-2">
               <h4 className={cn(PANEL_CAPTION_CLASS, "py-1 text-xs")}>
-                {section.heading}
+                {t(section.heading)}
               </h4>
               {section.shortcuts.map((shortcut) => (
                 <ShortcutRow
@@ -918,6 +916,7 @@ function ShortcutRow({
   className?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useCalendarI18n();
   return (
     <div
       className={cn(
@@ -925,9 +924,13 @@ function ShortcutRow({
         className,
       )}
     >
-      <span>{label}</span>
+      <span>{t(label)}</span>
       <div className="flex items-center gap-1">
-        {soon ? SOON_BADGE : children}
+        {soon ? (
+          <span className={SOON_BADGE_CLASS}>{t("Soon")}</span>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

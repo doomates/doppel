@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { History, Rss, UserRound, X } from "lucide-react";
 
@@ -45,6 +46,7 @@ const PEOPLE_SECTION_LABEL_CLASS =
  * `CalendarProvider`.
  */
 export function CalendarSidebarPeople() {
+  const { t } = useCalendarI18n();
   const {
     contacts,
     meetWith,
@@ -74,13 +76,13 @@ export function CalendarSidebarPeople() {
       {meetingPeople.length > 0 && (
         <SidebarGroup className="py-0">
           <SidebarGroupLabel className={PEOPLE_SECTION_LABEL_CLASS}>
-            Meeting participants
+            {t("Meeting participants")}
             <button
               type="button"
               className="text-calendar-sidebar-muted-foreground hover:text-sidebar-foreground focus-visible:ring-sidebar-ring ml-auto rounded-sm px-1 text-xs outline-none focus-visible:ring-2"
               onClick={clearMeetWith}
             >
-              Clear
+              {t("Clear")}
             </button>
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -90,7 +92,9 @@ export function CalendarSidebarPeople() {
                   key={person.email}
                   person={person}
                   shape="square"
-                  removeLabel={`Stop meeting with ${getPersonName(person)}`}
+                  removeLabel={t("Stop meeting with {name}", {
+                    name: getPersonName(person),
+                  })}
                   onRemove={() => removeMeetWith(person.email)}
                 />
               ))}
@@ -101,7 +105,7 @@ export function CalendarSidebarPeople() {
       {teamPeople.length > 0 && (
         <SidebarGroup className="py-0">
           <SidebarGroupLabel className={PEOPLE_SECTION_LABEL_CLASS}>
-            Team calendars
+            {t("Team calendars")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0">
@@ -110,7 +114,9 @@ export function CalendarSidebarPeople() {
                   key={person.email}
                   person={person}
                   shape="round"
-                  removeLabel={`Remove ${getPersonName(person)} from team calendars`}
+                  removeLabel={t("Remove {name} from team calendars", {
+                    name: getPersonName(person),
+                  })}
                   onRemove={() => removeTeammate(person.email)}
                 />
               ))}
@@ -192,6 +198,7 @@ interface MeetWithFieldProps {
  * text, without reaching the calendar's own Escape.
  */
 function MeetWithField({ contacts, exclude, onPick }: MeetWithFieldProps) {
+  const { t } = useCalendarI18n();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listId = React.useId();
   const [query, setQuery] = React.useState("");
@@ -266,12 +273,12 @@ function MeetWithField({ contacts, exclude, onPick }: MeetWithFieldProps) {
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-label="Meet with"
+          aria-label={t("Meet with")}
           aria-expanded={listOpen}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
-          placeholder="Meet with..."
+          placeholder={t("Meet with...")}
           autoComplete="off"
           value={query}
           className="text-sidebar-foreground placeholder:text-calendar-sidebar-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
@@ -290,7 +297,7 @@ function MeetWithField({ contacts, exclude, onPick }: MeetWithFieldProps) {
       <div
         id={listId}
         role="listbox"
-        aria-label="People"
+        aria-label={t("People")}
         hidden={!listOpen}
         className="bg-popover text-popover-foreground absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-md border p-1 shadow-md"
       >
@@ -320,7 +327,7 @@ function MeetWithField({ contacts, exclude, onPick }: MeetWithFieldProps) {
               </span>
               {!trimmed && contact.recent && (
                 <History
-                  aria-label="Recent"
+                  aria-label={t("Recent")}
                   className="text-muted-foreground size-3.5 shrink-0"
                 />
               )}

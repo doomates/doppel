@@ -1,7 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
-import { format } from "date-fns";
 import {
   ArrowRight,
   Check,
@@ -43,7 +43,7 @@ import {
   getRangeMinutes,
 } from "@/lib/availability";
 import { formatTimeOfDayLabel } from "@/lib/event-utils";
-import { formatDuration } from "@/lib/time-input";
+import { formatDateDisplay, formatDuration } from "@/lib/time-input";
 import { getTimeZoneDisplayName } from "@/lib/timezone-label";
 import type { AvailabilityRange } from "@/components/calendar-types";
 import type { AvailabilityHintProps } from "@/components/week-view-types";
@@ -73,19 +73,16 @@ const HINT_CLASS =
 const HINT_BUTTON_CLASS =
   "rounded-full px-2.5 py-1 font-medium outline-none hover:bg-calendar-menu-foreground/10 focus-visible:ring-1 focus-visible:ring-calendar-menu-foreground/50 disabled:opacity-40";
 
-/** "1 time marked", "3 times marked" */
-function describeMarkedTimes(count: number): string {
-  return count === 1 ? "1 time marked" : `${count} times marked`;
-}
-
 /**
  * The meeting length the copied text asks for: "30 min duration", a menu
  * of lengths on click
  */
 function AvailabilityDurationRow() {
+  const { t, locale } = useCalendarI18n();
   const scheduling = useScheduling();
   if (!scheduling) return null;
   const { durationMinutes, setDurationMinutes } = scheduling;
+  const duration = formatMeetingDuration(durationMinutes, locale);
 
   return (
     <EventDetailRow icon={Contrast}>
@@ -93,17 +90,14 @@ function AvailabilityDurationRow() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`Duration: ${formatMeetingDuration(durationMinutes)}`}
+            aria-label={t("Duration: {duration}", { duration })}
             className={cn(
               "-mx-2 flex items-center gap-1 px-2 py-1 text-sm font-medium",
               EVENT_DETAIL_HOVER_BORDER_CLASS,
               EVENT_DETAIL_TEXT_CLASS,
             )}
           >
-            {formatMeetingDuration(durationMinutes)}
-            <span className={cn("font-normal", EVENT_DETAIL_SECONDARY_CLASS)}>
-              duration
-            </span>
+            {t("{duration} duration", { duration })}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -123,7 +117,7 @@ function AvailabilityDurationRow() {
               <span className="flex w-5 shrink-0 items-center">
                 {minutes === durationMinutes && <Check className="size-3.5" />}
               </span>
-              {formatMeetingDuration(minutes)}
+              {formatMeetingDuration(minutes, locale)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -150,6 +144,7 @@ function AvailabilityRangeCard({
   onSelect,
   onRemove,
 }: AvailabilityRangeCardProps) {
+  const { t } = useCalendarI18n();
   const { hourCycle, locale } = useCalendarConfig();
   const { startMinutes, endMinutes } = getRangeMinutes(range);
   const start = formatTimeOfDayLabel(startMinutes, hourCycle, locale);
@@ -166,10 +161,10 @@ function AvailabilityRangeCard({
       onClick={onSelect}
     >
       <div className={cn(SECTION_HEADING_CLASS, "h-7")}>
-        Range
+        {t("Range")}
         <button
           type="button"
-          aria-label={`Remove ${start} to ${end}`}
+          aria-label={t("Remove {start} to {end}", { start, end })}
           className={cn(
             "flex size-6 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100",
             EVENT_DETAIL_ICON_BUTTON_CLASS,
@@ -189,12 +184,12 @@ function AvailabilityRangeCard({
         <ArrowRight className={cn("mx-2 size-3.5", EVENT_DETAIL_MUTED_CLASS)} />
         <span className={EVENT_DETAIL_TEXT_CLASS}>{end}</span>
         <span className={EVENT_DETAIL_SECONDARY_CLASS}>
-          {formatDuration(range.start, range.end)}
+          {formatDuration(range.start, range.end, locale)}
         </span>
       </EventDetailRow>
       <EventDetailRow className="min-h-7">
         <span className={EVENT_DETAIL_TEXT_CLASS}>
-          {format(range.start, "EEE MMM d", { locale })}
+          {formatDateDisplay(range.start, locale)}
         </span>
       </EventDetailRow>
     </li>
@@ -211,6 +206,7 @@ function AvailabilityRangeCard({
  * a `SchedulingProvider` or while no times are being marked.
  */
 export function AvailabilityPanel() {
+  const { t, locale } = useCalendarI18n();
   const scheduling = useScheduling();
   // `null` on the server and during hydration
   const now = useNow();
@@ -244,14 +240,14 @@ export function AvailabilityPanel() {
               EVENT_DETAIL_TEXT_CLASS,
             )}
           >
-            {isLink ? "One-off link" : "Share availability"}
+            {t(isLink ? "One-off link" : "Share availability")}
           </h2>
           <Button
             variant="ghost"
             className={CANCEL_BUTTON_CLASS}
             onClick={cancelPicking}
           >
-            Cancel
+            {t("Cancel")}
           </Button>
           {hasRanges && (
             <Button
@@ -260,7 +256,7 @@ export function AvailabilityPanel() {
                 isLink ? finishSchedulingLink : () => void copyAndFinish()
               }
             >
-              {isLink ? "Create" : "Copy"}
+              {t(isLink ? "Create" : "Copy")}
             </Button>
           )}
         </div>
@@ -275,10 +271,10 @@ export function AvailabilityPanel() {
           className="py-2"
         >
           <div className={SECTION_HEADING_CLASS}>
-            <h3 id="availability-snippet-heading">Snippet</h3>
+            <h3 id="availability-snippet-heading">{t("Snippet")}</h3>
             <button
               type="button"
-              aria-label="Copy snippet"
+              aria-label={t("Copy snippet")}
               disabled={!hasRanges}
               className={cn(
                 "flex size-6 items-center justify-center rounded-sm disabled:opacity-40",
@@ -299,21 +295,21 @@ export function AvailabilityPanel() {
                 : EVENT_DETAIL_PLACEHOLDER_CLASS,
             )}
           >
-            {hasRanges ? text : "No times marked"}
+            {hasRanges ? text : t("No times marked")}
           </p>
           <EventDetailRow icon={Globe}>
             <span className={EVENT_DETAIL_SECONDARY_CLASS}>
-              {now ? getTimeZoneDisplayName(now) : null}
+              {now ? getTimeZoneDisplayName(now, undefined, locale) : null}
             </span>
           </EventDetailRow>
         </section>
         <EventDetailDivider />
         <section aria-labelledby="availability-times-heading" className="py-2">
           <div className={SECTION_HEADING_CLASS}>
-            <h3 id="availability-times-heading">Times</h3>
+            <h3 id="availability-times-heading">{t("Times")}</h3>
           </div>
           {hasRanges ? (
-            <ul aria-label="Marked times" className="flex flex-col">
+            <ul aria-label={t("Marked times")} className="flex flex-col">
               {ranges.map((range) => (
                 <AvailabilityRangeCard
                   key={range.id}
@@ -326,7 +322,7 @@ export function AvailabilityPanel() {
             </ul>
           ) : (
             <p className={cn("px-4 py-1", EVENT_DETAIL_PLACEHOLDER_CLASS)}>
-              Drag on the calendar to mark when you&apos;re free
+              {t("Drag on the calendar to mark when you're free")}
             </p>
           )}
         </section>
@@ -346,6 +342,7 @@ export function AvailabilityHint({
   showActions = false,
   className,
 }: AvailabilityHintProps) {
+  const { t } = useCalendarI18n();
   const scheduling = useScheduling();
   if (!scheduling?.isPicking) return null;
 
@@ -360,8 +357,10 @@ export function AvailabilityHint({
   const hasRanges = ranges.length > 0;
   const label =
     showActions && hasRanges
-      ? describeMarkedTimes(ranges.length)
-      : AVAILABILITY_HINT;
+      ? t(ranges.length === 1 ? "1 time marked" : "{count} times marked", {
+          count: ranges.length,
+        })
+      : t(AVAILABILITY_HINT);
 
   return (
     <div
@@ -383,7 +382,7 @@ export function AvailabilityHint({
               )}
               onClick={cancelPicking}
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="button"
@@ -396,7 +395,7 @@ export function AvailabilityHint({
                 isLink ? finishSchedulingLink : () => void copyAndFinish()
               }
             >
-              {isLink ? "Create" : "Copy"}
+              {t(isLink ? "Create" : "Copy")}
             </button>
           </>
         )}

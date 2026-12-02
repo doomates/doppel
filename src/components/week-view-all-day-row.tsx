@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import type React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function WeekViewAllDayRow({
   timeAxisWidth,
   className,
 }: WeekViewAllDayRowProps) {
+  const { t } = useCalendarI18n();
   const allEventRows = calculateAllDayEventRows(allDayEvents, days);
 
   // Filter out events entirely within buffer columns so they don't peek
@@ -124,7 +126,7 @@ export function WeekViewAllDayRow({
           timeAxisWidth === undefined ? undefined : { width: timeAxisWidth }
         }
       >
-        All-day
+        {t("All-day")}
       </div>
 
       {/* Day columns for all-day events - wrapped for scroll sync */}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -66,16 +67,20 @@ export function TimeZoneList({
   timeZones,
   variant = "command",
 }: TimeZoneListProps) {
+  const { t, locale } = useCalendarI18n();
   // Offsets as of when the list opened
   const [now] = React.useState(() => new Date());
   // Every zone, listed once per mount: typing searches it
-  const allOptions = React.useMemo(() => getTimeZoneOptions(now), [now]);
+  const allOptions = React.useMemo(
+    () => getTimeZoneOptions(now, locale),
+    [now, locale],
+  );
   const classes = VARIANT_CLASSES[variant];
 
   const sections = React.useMemo<TimeZoneSection[]>(() => {
     const byId = new Map(allOptions.map((option) => [option.id, option]));
     const pick = (ids: string[]) =>
-      ids.map((id) => byId.get(id) ?? getTimeZoneOption(now, id));
+      ids.map((id) => byId.get(id) ?? getTimeZoneOption(now, id, locale));
     if (timeZones) {
       return [
         { key: "shown", options: searchTimeZones(pick(timeZones), query) },
@@ -86,14 +91,14 @@ export function TimeZoneList({
     }
     return [
       { key: "popular", options: pick(POPULAR_TIME_ZONES) },
-      { key: "all", heading: "All time zones", options: allOptions },
+      { key: "all", heading: t("All time zones"), options: allOptions },
     ];
-  }, [allOptions, now, timeZones, query]);
+  }, [allOptions, now, timeZones, query, locale, t]);
 
   return (
     <>
       <CommandEmpty className={cn("py-6 text-center text-sm", classes.muted)}>
-        No time zones found.
+        {t("No time zones found.")}
       </CommandEmpty>
       {sections.map((section, index) => (
         <React.Fragment key={section.key}>

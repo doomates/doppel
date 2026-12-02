@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { Link2, PanelLeftIcon, Plus } from "lucide-react";
 
@@ -93,6 +94,7 @@ export function CalendarSidebar({
   onAddCalendarAccount,
   className,
 }: CalendarSidebarProps) {
+  const { t } = useCalendarI18n();
   const {
     view,
     currentDate,
@@ -172,7 +174,7 @@ export function CalendarSidebar({
                     >
                       <Plus className="size-4" />
                       <span className="min-w-0 flex-1 truncate">
-                        Add calendar account
+                        {t("Add calendar account")}
                       </span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -190,7 +192,7 @@ export function CalendarSidebar({
               <ThemeToggle className="text-sidebar-foreground" />
             </TooltipTrigger>
             <TooltipContent side="top">
-              Toggle theme <Kbd className="ml-1">shift</Kbd> <Kbd>M</Kbd>
+              {t("Toggle theme")} <Kbd className="ml-1">shift</Kbd> <Kbd>M</Kbd>
             </TooltipContent>
           </Tooltip>
         </div>
@@ -204,8 +206,8 @@ export function CalendarSidebar({
         open={open}
         onOpenChange={(next) => onOpenChange?.(next)}
         side="left"
-        title="Calendar sidebar"
-        description="Mini calendar, scheduling and calendar list."
+        title={t("Calendar sidebar")}
+        description={t("Mini calendar, scheduling and calendar list.")}
         style={sidebarStyle}
       >
         {/* Same height and position as the header toggle, so tapping the same spot closes it */}
@@ -217,7 +219,7 @@ export function CalendarSidebar({
             onClick={() => onOpenChange?.(false)}
           >
             <PanelLeftIcon />
-            <span className="sr-only">Close calendar sidebar</span>
+            <span className="sr-only">{t("Close calendar sidebar")}</span>
           </Button>
         </div>
         {content}
@@ -270,6 +272,7 @@ interface CalendarSidebarSchedulingProps {
 function CalendarSidebarScheduling({
   onStart,
 }: CalendarSidebarSchedulingProps) {
+  const { t } = useCalendarI18n();
   const scheduling = useScheduling();
   if (!scheduling) return null;
   const { isPicking, canCreateLinks, startPicking, cancelPicking } = scheduling;
@@ -287,7 +290,7 @@ function CalendarSidebarScheduling({
   const rowContent = (
     <>
       <Link2 className="size-4 text-calendar-sidebar-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate text-sm">Scheduling</span>
+      <span className="min-w-0 flex-1 truncate text-sm">{t("Scheduling")}</span>
     </>
   );
 
@@ -307,11 +310,11 @@ function CalendarSidebarScheduling({
         <TooltipContent side="right">
           {isPicking ? (
             <>
-              Stop sharing availability <Kbd className="ml-1">esc</Kbd>
+              {t("Stop sharing availability")} <Kbd className="ml-1">esc</Kbd>
             </>
           ) : (
             <>
-              Share availability <Kbd className="ml-1">S</Kbd>
+              {t("Share availability")} <Kbd className="ml-1">S</Kbd>
             </>
           )}
         </TooltipContent>
@@ -328,15 +331,15 @@ function CalendarSidebarScheduling({
       </DropdownMenuTrigger>
       <DropdownMenuContent side="right" align="start" className="w-56">
         <DropdownMenuItem onClick={shareAvailability}>
-          Share availability
+          {t("Share availability")}
           <Kbd className={MENU_KBD_CLASS}>S</Kbd>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => createLink("recurring")}>
-          Create recurring link
+          {t("Create recurring link")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => createLink("one-off")}>
-          Create one-off link
+          {t("Create one-off link")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

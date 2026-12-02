@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { ArrowLeft, ArrowRight, Globe, Plus, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -82,19 +83,20 @@ function TimeZoneMenuList({
 }: {
   onSelect: (timeZone: string) => void;
 }) {
+  const { t } = useCalendarI18n();
   const [query, setQuery] = React.useState("");
   return (
     <Command
       shouldFilter={false}
-      label="Time zones"
+      label={t("Time zones")}
       className="bg-transparent text-inherit"
     >
       {/* A plain input: the list filters itself, and arrow keys still
           reach the list's own handler */}
       <input
         autoFocus
-        aria-label="Time zone"
-        placeholder="Time zone"
+        aria-label={t("Time zone")}
+        placeholder={t("Time zone")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className={SEARCH_INPUT_CLASS}
@@ -112,6 +114,7 @@ function TimeZoneMenuList({
  * corner, under the labels: a long label ("GMT+5:30") fills its column
  */
 export function AddTimeZoneButton() {
+  const { t } = useCalendarI18n();
   const { changeTimeZones } = useCalendar();
   const [open, setOpen] = React.useState(false);
 
@@ -120,8 +123,8 @@ export function AddTimeZoneButton() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="Add time zone"
-          title="Add time zone"
+          aria-label={t("Add time zone")}
+          title={t("Add time zone")}
           className={cn(
             "absolute top-[7px] left-1.5 z-10 flex size-4 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
             open && "bg-accent text-foreground",
@@ -165,12 +168,13 @@ export function TimeZoneAxisLabel({
   column,
   hasOtherZones,
 }: TimeZoneAxisLabelProps) {
+  const { t, locale } = useCalendarI18n();
   const { changeTimeZones, travelToTimeZone } = useCalendar();
   const [open, setOpen] = React.useState(false);
   /** "Change time zone" swaps the menu for a zone list */
   const [isChanging, setIsChanging] = React.useState(false);
   const { timeZone, label, kind } = column;
-  const city = getTimeZoneCity(timeZone) || timeZone;
+  const city = getTimeZoneCity(timeZone, locale) || timeZone;
   const isTravel = kind === "travel";
   const isPrimary = kind === "primary" || kind === "home";
 
@@ -269,7 +273,7 @@ export function TimeZoneAxisLabel({
         )}
       >
         <Icon className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
         {item.detail && (
           <span className={cn("shrink-0", EVENT_DETAIL_MENU_SECONDARY_CLASS)}>
             {item.detail}
@@ -300,7 +304,7 @@ export function TimeZoneAxisLabel({
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label={`${label} ${city} time zone`}
+              aria-label={t("{label} {city} time zone", { label, city })}
               onContextMenu={(e) => {
                 e.preventDefault();
                 handleOpenChange(true);
@@ -341,7 +345,7 @@ export function TimeZoneAxisLabel({
               />
             ) : (
               <Command
-                label={`${label} time zone`}
+                label={t("{label} time zone", { label })}
                 // Takes the focus when the menu opens, so the arrow keys
                 // and Enter reach the items
                 tabIndex={0}
@@ -370,7 +374,7 @@ export function TimeZoneAxisLabel({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Travel back home"
+                aria-label={t("Travel back home")}
                 onClick={() => travelToTimeZone(null)}
                 className="absolute top-0.5 right-0.5 flex size-3 items-center justify-center rounded-full bg-primary text-primary-foreground ring-1 ring-primary-foreground/80"
               >
@@ -378,7 +382,7 @@ export function TimeZoneAxisLabel({
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              Travel back home <Kbd className="ml-1">esc</Kbd>
+              {t("Travel back home")} <Kbd className="ml-1">esc</Kbd>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

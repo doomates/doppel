@@ -1,13 +1,23 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
-import { CalendarDays, Eye, EyeOff, Plus, Rss, Settings } from "lucide-react";
+import {
+  CalendarDays,
+  Eye,
+  EyeOff,
+  Plus,
+  Rss,
+  Settings,
+  XIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useCalendar, useCalendarConfig } from "@/components/calendar-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -98,6 +108,7 @@ export function CalendarSettingsDialog({
   onHiddenCalendarIdsChange,
   onAddCalendarAccount,
 }: CalendarSettingsDialogProps) {
+  const { t } = useCalendarI18n();
   const { calendars } = useCalendarConfig();
   const groups = React.useMemo(
     () => groupCalendarsByEmail(calendars),
@@ -119,6 +130,7 @@ export function CalendarSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={false}
         className="gap-0 overflow-hidden p-0 sm:max-w-[680px]"
         // The calendar's single-key shortcuts stay out while it's open;
         // Escape and Tab still close and move through the dialog
@@ -128,19 +140,20 @@ export function CalendarSettingsDialog({
       >
         {/* Phones: a title row for the close button, above the nav's row */}
         <DialogTitle className="px-4 pt-4 pb-3 text-base font-semibold sm:sr-only">
-          Settings
+          {t("Settings")}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          The calendar&apos;s view, time format and theme, and its calendar
-          accounts.
+          {t(
+            "The calendar's view, time format and theme, and its calendar accounts.",
+          )}
         </DialogDescription>
         {/* min-w-0: the nav's row scrolls instead of widening the dialog */}
         <div className="flex h-[min(480px,85vh)] min-w-0 flex-col sm:flex-row">
           <nav
-            aria-label="Settings"
+            aria-label={t("Settings")}
             className="bg-muted/40 flex shrink-0 gap-1 overflow-x-auto border-b p-2 sm:w-56 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:border-r sm:border-b-0"
           >
-            <p className={NAV_HEADING_CLASS}>Account</p>
+            <p className={NAV_HEADING_CLASS}>{t("Account")}</p>
             <button
               type="button"
               aria-current={pane === "general" ? "page" : undefined}
@@ -151,9 +164,9 @@ export function CalendarSettingsDialog({
               onClick={() => setPane("general")}
             >
               <Settings className="size-4 shrink-0" />
-              General
+              {t("General")}
             </button>
-            <p className={NAV_HEADING_CLASS}>Calendar accounts</p>
+            <p className={NAV_HEADING_CLASS}>{t("Calendar accounts")}</p>
             {groups.map((group) => {
               const key = accountPaneKey(group);
               return (
@@ -169,7 +182,7 @@ export function CalendarSettingsDialog({
                 >
                   <CalendarDays className="size-4 shrink-0" />
                   <span className="min-w-0 truncate">
-                    {group.email ?? NO_ACCOUNT_LABEL}
+                    {group.email ?? t(NO_ACCOUNT_LABEL)}
                   </span>
                 </button>
               );
@@ -181,7 +194,7 @@ export function CalendarSettingsDialog({
                 onClick={onAddCalendarAccount}
               >
                 <Plus className="size-4 shrink-0" />
-                Add calendar account
+                {t("Add calendar account")}
               </button>
             )}
           </nav>
@@ -201,6 +214,15 @@ export function CalendarSettingsDialog({
             )}
           </div>
         </div>
+        <DialogClose asChild>
+          <button
+            type="button"
+            aria-label={t("Close")}
+            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden"
+          >
+            <XIcon className="size-4" />
+          </button>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   );
@@ -261,6 +283,7 @@ function GeneralPane({
   CalendarSettingsDialogProps,
   "theme" | "onThemeChange" | "onHourCycleChange"
 >) {
+  const { t } = useCalendarI18n();
   const {
     viewSettings,
     numberOfDays,
@@ -275,24 +298,26 @@ function GeneralPane({
 
   return (
     <div className="flex flex-col gap-5">
-      <SettingsSection title="Calendar view">
+      <SettingsSection title={t("Calendar view")}>
         <SettingsSwitch
-          label="Weekends"
+          label={t("Weekends")}
           checked={viewSettings.showWeekends}
           onCheckedChange={toggleWeekends}
         />
         <SettingsSwitch
-          label="Declined events"
+          label={t("Declined events")}
           checked={viewSettings.showDeclinedEvents}
           onCheckedChange={toggleDeclinedEvents}
         />
         <SettingsSwitch
-          label="Week numbers"
+          label={t("Week numbers")}
           checked={viewSettings.showWeekNumbers}
           onCheckedChange={toggleWeekNumbers}
         />
         <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={numberOfDaysId}>Number of days in week view:</label>
+          <label htmlFor={numberOfDaysId}>
+            {t("Number of days in week view:")}
+          </label>
           <select
             id={numberOfDaysId}
             value={numberOfDays}
@@ -301,7 +326,7 @@ function GeneralPane({
           >
             {NUMBER_OF_DAYS_OPTIONS.map((days) => (
               <option key={days} value={days}>
-                {days} days
+                {t("{count} days", { count: days })}
               </option>
             ))}
           </select>
@@ -309,10 +334,10 @@ function GeneralPane({
         {/* "Start week on:" goes here once the provider's week start can change */}
       </SettingsSection>
       {onHourCycleChange && (
-        <SettingsSection title="Time format">
+        <SettingsSection title={t("Time format")}>
           <select
             id={hourCycleId}
-            aria-label="Time format"
+            aria-label={t("Time format")}
             value={hourCycle}
             onChange={(e) =>
               onHourCycleChange(Number(e.target.value) as HourCycle)
@@ -321,7 +346,7 @@ function GeneralPane({
           >
             {HOUR_CYCLE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
@@ -329,10 +354,10 @@ function GeneralPane({
       )}
       {/* Time zones go here once the calendar can show more than one */}
       {onThemeChange && (
-        <SettingsSection title="Theme">
+        <SettingsSection title={t("Theme")}>
           <div
             role="radiogroup"
-            aria-label="Theme"
+            aria-label={t("Theme")}
             className="flex flex-col gap-2"
           >
             {THEME_OPTIONS.map((option) => (
@@ -348,7 +373,7 @@ function GeneralPane({
                   onChange={() => onThemeChange(option.value)}
                   className="accent-primary size-4"
                 />
-                {option.label}
+                {t(option.label)}
               </label>
             ))}
           </div>
@@ -368,6 +393,7 @@ function AccountPane({
   hiddenCalendarIds: string[];
   onHiddenCalendarIdsChange?: (hiddenCalendarIds: string[]) => void;
 }) {
+  const { t } = useCalendarI18n();
   const toggleVisibility = (calendarId: string) => {
     onHiddenCalendarIdsChange?.(
       hiddenCalendarIds.includes(calendarId)
@@ -384,18 +410,21 @@ function AccountPane({
         </div>
         <div className="min-w-0">
           <h3 className="text-foreground truncate text-base font-semibold">
-            {group.email ?? NO_ACCOUNT_LABEL}
+            {group.email ?? t(NO_ACCOUNT_LABEL)}
           </h3>
           <p className="text-muted-foreground text-sm">
-            {group.calendars.length === 1
-              ? "1 calendar"
-              : `${group.calendars.length} calendars`}
+            {t(
+              group.calendars.length === 1 ? "1 calendar" : "{count} calendars",
+              {
+                count: group.calendars.length,
+              },
+            )}
           </p>
         </div>
       </div>
-      <section aria-label="Calendars" className="rounded-md border">
+      <section aria-label={t("Calendars")} className="rounded-md border">
         <h4 className="text-muted-foreground border-b px-3 py-2 text-sm">
-          Calendars
+          {t("Calendars")}
         </h4>
         <ul>
           {group.calendars.map((calendar) => {
@@ -430,7 +459,9 @@ function AccountPane({
                     variant="ghost"
                     size="icon"
                     className="size-7"
-                    aria-label={`${isVisible ? "Hide" : "Show"} ${calendar.name}`}
+                    aria-label={t(isVisible ? "Hide {name}" : "Show {name}", {
+                      name: calendar.name,
+                    })}
                     onClick={() => toggleVisibility(calendar.id)}
                   >
                     {isVisible ? (

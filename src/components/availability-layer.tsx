@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { isSameDay } from "date-fns";
 import { X } from "lucide-react";
@@ -117,6 +118,7 @@ export function AvailabilityLayer({
   className,
 }: AvailabilityLayerProps) {
   const scheduling = useScheduling();
+  const { t } = useCalendarI18n();
   const {
     dayStartHour,
     dayEndHour,
@@ -447,7 +449,7 @@ export function AvailabilityLayer({
           <div
             key={day.date.toISOString()}
             role="group"
-            aria-label={`Mark available times on ${dayLabel}`}
+            aria-label={t("Mark available times on {date}", { date: dayLabel })}
             inert={!isOnScreen}
             className="relative h-full cursor-cell"
             onPointerDown={(e) => handleColumnPointerDown(e, dayIndex)}
@@ -474,7 +476,10 @@ export function AvailabilityLayer({
                 <div
                   key={range.id}
                   role="group"
-                  aria-label={`Available ${dayLabel}, ${timeLabel}`}
+                  aria-label={t("Available {date}, {time}", {
+                    date: dayLabel,
+                    time: timeLabel,
+                  })}
                   data-selected={isSelected || undefined}
                   className={cn(
                     "group/range absolute inset-x-0 cursor-grab rounded-sm border border-transparent",
@@ -497,7 +502,7 @@ export function AvailabilityLayer({
                   </p>
                   <button
                     type="button"
-                    aria-label={`Remove ${timeLabel}`}
+                    aria-label={t("Remove {time}", { time: timeLabel })}
                     className={cn(
                       "text-muted-foreground hover:bg-foreground/10 hover:text-foreground absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover/range:opacity-100 focus-visible:opacity-100",
                       isSelected && "opacity-100",

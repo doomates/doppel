@@ -1,7 +1,8 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
-import { isSameDay, isSameMonth } from "date-fns";
+import { isSameDay, isSameMonth, type Locale } from "date-fns";
 import { ChevronDownIcon, ChevronUpIcon, Undo2Icon } from "lucide-react";
 import {
   DayPicker,
@@ -9,6 +10,8 @@ import {
   type DayButton,
 } from "react-day-picker";
 
+import { getCalendarDayPickerLabels } from "@/lib/calendar-day-picker";
+import { formatCalendarDate, createCalendarI18n } from "@/lib/calendar-locale";
 import { cn } from "@/lib/utils";
 import { useToday } from "@/hooks/use-now";
 import { useCalendarConfig } from "@/components/calendar-provider";
@@ -53,6 +56,8 @@ interface MiniCalendarProps {
   weekStartsOn?: WeekStartsOn;
   /** Whether week numbers show beside the weeks. Defaults to true */
   showWeekNumber?: boolean;
+  /** Date locale, or a supported language tag. Defaults to the nearest provider. */
+  locale?: Locale | string;
   className?: string;
 }
 
@@ -83,8 +88,12 @@ export function MiniCalendar({
   onDateSelect,
   weekStartsOn = 0,
   showWeekNumber = true,
+  locale: localeProp,
   className,
 }: MiniCalendarProps) {
+  const inheritedI18n = useCalendarI18n();
+  const i18n = localeProp ? createCalendarI18n(localeProp) : inheritedI18n;
+  const { t, locale } = i18n;
   const { timeZone } = useCalendarConfig();
   // `null` on the server and during hydration. On the calendar's clock
   const today = useToday(timeZone);
@@ -106,10 +115,11 @@ export function MiniCalendar({
 
   const monthLabel = isTodayMonth
     ? undefined
-    : displayedMonth.toLocaleDateString("default", {
-        month: "long",
-        year: "numeric",
-      });
+    : formatCalendarDate(
+        displayedMonth,
+        { month: "long", year: "numeric" },
+        locale,
+      );
 
   const goBackToToday = () => {
     if (!today) return;
@@ -145,6 +155,8 @@ export function MiniCalendar({
           onDateSelect?.(date);
         }
       }}
+      locale={locale}
+      labels={getCalendarDayPickerLabels(i18n)}
       weekStartsOn={weekStartsOn}
       showOutsideDays
       showWeekNumber={showWeekNumber}
@@ -251,14 +263,14 @@ export function MiniCalendar({
                       <button
                         type="button"
                         className={NAV_BUTTON_CLASS}
-                        aria-label="Go back to today"
+                        aria-label={t("Go back to today")}
                         onClick={goBackToToday}
                       >
                         <Undo2Icon className="size-4" />
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                      Go back to today
+                      {t("Go back to today")}
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -273,14 +285,14 @@ export function MiniCalendar({
                     <button
                       type="button"
                       className={NAV_BUTTON_CLASS}
-                      aria-label="Go to previous month"
+                      aria-label={t("Go to previous month")}
                       onClick={onPreviousClick}
                     >
                       <ChevronUpIcon className="size-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    Go to previous month
+                    {t("Go to previous month")}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -292,14 +304,14 @@ export function MiniCalendar({
                     <button
                       type="button"
                       className={NAV_BUTTON_CLASS}
-                      aria-label="Go to next month"
+                      aria-label={t("Go to next month")}
                       onClick={onNextClick}
                     >
                       <ChevronDownIcon className="size-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    Go to next month
+                    {t("Go to next month")}
                   </TooltipContent>
                 </Tooltip>
               </div>

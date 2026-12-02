@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { cn } from "@/lib/utils";
 import { useCalendarShortcuts } from "@/hooks/use-calendar-shortcuts";
 import {
@@ -74,13 +75,16 @@ function CalendarShortcuts({ enabled }: CalendarShortcutsProps) {
  * from the Calendar Header's parts
  */
 function CalendarToolbar() {
+  const { t } = useCalendarI18n();
   const { monthName, year } = useCalendar();
 
   return (
     <header className="@container/header flex h-12 shrink-0 items-center gap-1 border-b px-2 @md/header:gap-2 @md/header:px-3">
       <h2 className="min-w-0 flex-1 truncate text-sm @xs/header:text-base">
         <span className="font-semibold">
-          {monthName} {year}
+          {monthName
+            ? t("{month} {year}", { month: monthName, year })
+            : t("{year}", { year })}
         </span>
         <CalendarPeriodLabel className="ml-2 hidden text-xs text-muted-foreground @lg/header:inline" />
       </h2>

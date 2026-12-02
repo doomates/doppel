@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+import { format } from "date-fns";
 import * as React from "react";
 import { ChevronDownIcon, ChevronUpIcon, Undo2Icon } from "lucide-react";
 import {
@@ -8,6 +10,8 @@ import {
   type DayButton,
 } from "react-day-picker";
 
+import { getCalendarDayPickerLabels } from "@/lib/calendar-day-picker";
+import { createCalendarI18n } from "@/lib/calendar-locale";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -23,6 +27,8 @@ function Calendar({
   captionLayout = "label",
   buttonVariant = "ghost",
   formatters,
+  labels,
+  locale: localeProp,
   components,
   showBackToToday,
   onBackToToday,
@@ -34,6 +40,15 @@ function Calendar({
   onBackToToday?: () => void;
   monthLabel?: string;
 }) {
+  const inheritedI18n = useCalendarI18n();
+  const i18n = React.useMemo(
+    () =>
+      localeProp
+        ? createCalendarI18n({ ...inheritedI18n.locale, ...localeProp })
+        : inheritedI18n,
+    [inheritedI18n, localeProp],
+  );
+  const { t, locale } = i18n;
   const defaultClassNames = getDefaultClassNames();
 
   return (
@@ -46,9 +61,10 @@ function Calendar({
         className,
       )}
       captionLayout={captionLayout}
+      locale={locale}
+      labels={{ ...getCalendarDayPickerLabels(i18n), ...labels }}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+        formatMonthDropdown: (date) => format(date, "MMM", { locale }),
         formatWeekNumber: (weekNumber) => String(weekNumber),
         ...formatters,
       }}
@@ -180,6 +196,7 @@ function Calendar({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
+                        aria-label={t("Go back to today")}
                         onClick={onBackToToday}
                         className={cn(
                           buttonVariants({ variant: buttonVariant }),
@@ -190,7 +207,7 @@ function Calendar({
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                      Go back to today
+                      {t("Go back to today")}
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -208,14 +225,14 @@ function Calendar({
                         buttonVariants({ variant: buttonVariant }),
                         "size-6 p-0 select-none hover:!bg-calendar-day-hover hover:!text-current transition-none",
                       )}
-                      aria-label="Go to previous month"
+                      aria-label={t("Go to previous month")}
                       onClick={onPreviousClick}
                     >
                       <ChevronUpIcon className="size-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    Go to previous month
+                    {t("Go to previous month")}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -230,14 +247,14 @@ function Calendar({
                         buttonVariants({ variant: buttonVariant }),
                         "size-6 p-0 select-none hover:!bg-calendar-day-hover hover:!text-current transition-none",
                       )}
-                      aria-label="Go to next month"
+                      aria-label={t("Go to next month")}
                       onClick={onNextClick}
                     >
                       <ChevronDownIcon className="size-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    Go to next month
+                    {t("Go to next month")}
                   </TooltipContent>
                 </Tooltip>
               </div>

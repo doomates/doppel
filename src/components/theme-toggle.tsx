@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -15,6 +16,7 @@ export const ThemeToggle = React.forwardRef<
   HTMLButtonElement,
   ThemeToggleProps
 >(({ className, ...props }, ref) => {
+  const { t } = useCalendarI18n();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
@@ -54,7 +56,7 @@ export const ThemeToggle = React.forwardRef<
         className={cn("size-7 text-muted-foreground", className)}
       >
         <MonitorIcon className="size-4" />
-        <span className="sr-only">Toggle theme</span>
+        <span className="sr-only">{t("Toggle theme")}</span>
       </Button>
     );
   }
@@ -69,7 +71,7 @@ export const ThemeToggle = React.forwardRef<
       onClick={cycleTheme}
     >
       {getIcon()}
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">{t("Toggle theme")}</span>
     </Button>
   );
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import {
   useRef,
   useMemo,
@@ -96,6 +97,7 @@ export function MonthView({
     showDay,
     loading,
   } = useCalendar();
+  const { t } = useCalendarI18n();
   const { locale, timeZone } = useCalendarConfig();
   const {
     reportView,
@@ -449,8 +451,11 @@ export function MonthView({
           style={{ display: "grid", gridTemplateColumns }}
         >
           {showWeekNumbers && (
-            <div className="py-2 text-center text-[11px] text-muted-foreground">
-              w
+            <div
+              aria-label={t("Week Number")}
+              className="py-2 text-center text-[11px] text-muted-foreground"
+            >
+              {t("w")}
             </div>
           )}
           {dayNames.map((name) => (

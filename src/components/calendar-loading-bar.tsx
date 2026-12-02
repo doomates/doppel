@@ -1,3 +1,6 @@
+"use client";
+
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { cn } from "@/lib/utils";
 
 /** Props for CalendarLoadingBar */
@@ -13,10 +16,11 @@ interface CalendarLoadingBarProps {
  * stays usable.
  */
 export function CalendarLoadingBar({ className }: CalendarLoadingBarProps) {
+  const { t } = useCalendarI18n();
   return (
     <div
       role="progressbar"
-      aria-label="Loading events"
+      aria-label={t("Loading events")}
       data-slot="calendar-loading-bar"
       className={cn(
         "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden",

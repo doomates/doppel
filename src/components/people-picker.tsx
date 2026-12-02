@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 
 import { useCalendarPeople } from "@/components/calendar-people";
@@ -70,6 +71,7 @@ export function PeoplePicker({
   onOpenChange,
   mode = "meet-with",
 }: PeoplePickerProps) {
+  const { t } = useCalendarI18n();
   const { contacts, meetWith, teammates, addMeetWith, addTeammate } =
     useCalendarPeople();
   const [query, setQuery] = React.useState("");
@@ -110,19 +112,23 @@ export function PeoplePicker({
         data-people-picker={mode}
         className={DIALOG_CLASS}
       >
-        <DialogTitle className="sr-only">{PICKER_TITLES[mode]}</DialogTitle>
+        <DialogTitle className="sr-only">{t(PICKER_TITLES[mode])}</DialogTitle>
         <DialogDescription className="sr-only">
-          {PICKER_DESCRIPTIONS[mode]}
+          {t(PICKER_DESCRIPTIONS[mode])}
         </DialogDescription>
         {/* Filtered here: cmdk's fuzzy match would also offer unrelated people */}
-        <Command shouldFilter={false} className={COMMAND_CLASS}>
+        <Command
+          shouldFilter={false}
+          className={COMMAND_CLASS}
+          label={t(PICKER_TITLES[mode])}
+        >
           <CommandInput
-            placeholder={PICKER_TITLES[mode]}
+            placeholder={t(PICKER_TITLES[mode])}
             value={query}
             onValueChange={setQuery}
           />
           <CommandList>
-            <CommandEmpty>No people found.</CommandEmpty>
+            <CommandEmpty>{t("No people found.")}</CommandEmpty>
             {people.map((contact) => (
               <CommandItem
                 key={contact.email}
@@ -142,13 +148,14 @@ export function PeoplePicker({
           </CommandList>
           <div className="text-muted-foreground flex items-center gap-4 border-t px-3 py-2 text-xs">
             <span className="flex items-center gap-1">
-              <span className="text-muted-foreground/70">↑↓</span> Navigate
+              <span className="text-muted-foreground/70">↑↓</span>{" "}
+              {t("Navigate")}
             </span>
             <span className="flex items-center gap-1">
-              <span className="text-muted-foreground/70">↵</span> Select
+              <span className="text-muted-foreground/70">↵</span> {t("Select")}
             </span>
             <span className="flex items-center gap-1">
-              <Kbd>esc</Kbd> Close
+              <Kbd>esc</Kbd> {t("Close")}
             </span>
           </div>
         </Command>

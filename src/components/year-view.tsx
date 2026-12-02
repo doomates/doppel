@@ -19,6 +19,8 @@ import {
   type Modifiers,
 } from "react-day-picker";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+import { getCalendarDayPickerLabels } from "@/lib/calendar-day-picker";
 import { cn } from "@/lib/utils";
 import { useToday } from "@/hooks/use-now";
 import { CalendarLoadingBar } from "./calendar-loading-bar";
@@ -155,6 +157,8 @@ export function YearView({ onDayClick, className }: YearViewProps) {
   const { currentDate, events, viewSettings, weekStartsOn, showDay, loading } =
     useCalendar();
   const { showWeekends, showWeekNumbers, showDeclinedEvents } = viewSettings;
+  const i18n = useCalendarI18n();
+  const { t } = i18n;
   const { locale, timeZone } = useCalendarConfig();
   const { reportView } = useCalendarViewSync();
   // `null` on the server and during hydration, so no day is marked as today
@@ -198,19 +202,24 @@ export function YearView({ onDayClick, className }: YearViewProps) {
   // ("Thursday, June 4, today, 3 events")
   const labels = useMemo(
     () => ({
+      ...getCalendarDayPickerLabels(i18n),
       // Named here, so the weekend's headers can be told apart below
       labelWeekday: (date: Date) =>
         format(date, WEEKDAY_LABEL_FORMAT, { locale }),
       labelDayButton: (date: Date, dayModifiers: Modifiers) => {
-        const parts = [formatFullDate(date, locale)];
-        if (dayModifiers.today) parts.push("today");
+        const dateLabel = formatFullDate(date, locale);
+        const dayLabel = dayModifiers.today
+          ? t("{date}, today", { date: dateLabel })
+          : dateLabel;
         const count = eventCounts.get(formatCellDate(date)) ?? 0;
-        if (count === 1) parts.push("1 event");
-        if (count > 1) parts.push(`${count} events`);
-        return parts.join(", ");
+        if (count === 0) return dayLabel;
+        return t(count === 1 ? "{date}, 1 event" : "{date}, {count} events", {
+          date: dayLabel,
+          count,
+        });
       },
     }),
-    [eventCounts, locale],
+    [eventCounts, i18n, locale, t],
   );
 
   const formatters = useMemo(

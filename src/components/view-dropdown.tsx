@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -69,11 +70,12 @@ export function ViewDropdown({
   onToggleDeclinedEvents,
   onToggleWeekNumbers,
 }: ViewDropdownProps) {
+  const { t } = useCalendarI18n();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="sm" className="gap-1 px-3">
-          {VIEW_LABELS[view]}
+          {t(VIEW_LABELS[view])}
           <ChevronDownIcon className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
@@ -89,12 +91,12 @@ export function ViewDropdown({
                 view !== option.value && "invisible",
               )}
             />
-            {option.label}
+            {t(option.label)}
             <KbdGroup className="ml-auto">
               {option.shortcuts.map((s) =>
                 s === "or" ? (
                   <span key={s} className="text-muted-foreground text-xs">
-                    or
+                    {t("or")}
                   </span>
                 ) : (
                   <Kbd key={s} className={PLAIN_KBD_CLASS}>
@@ -111,7 +113,7 @@ export function ViewDropdown({
         {/* Number of days submenu */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="pl-8">
-            Number of days
+            {t("Number of days")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {NUMBER_OF_DAYS_OPTIONS.map((n) => (
@@ -122,7 +124,7 @@ export function ViewDropdown({
                     numberOfDays !== n && "invisible",
                   )}
                 />
-                {n} days
+                {t("{count} days", { count: n })}
                 <Kbd className={cn(PLAIN_KBD_CLASS, "ml-auto")}>{n}</Kbd>
               </DropdownMenuItem>
             ))}
@@ -134,7 +136,7 @@ export function ViewDropdown({
         {/* View settings submenu */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="pl-8">
-            View settings
+            {t("View settings")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-56">
             {/* Every view reads all three */}
@@ -142,7 +144,7 @@ export function ViewDropdown({
               checked={viewSettings.showWeekends}
               onCheckedChange={() => onToggleWeekends()}
             >
-              Weekends
+              {t("Weekends")}
               <KbdGroup className="ml-auto">
                 <Kbd className={PLAIN_KBD_CLASS}>shift</Kbd>
                 <Kbd className={PLAIN_KBD_CLASS}>&#8984;</Kbd>
@@ -155,14 +157,14 @@ export function ViewDropdown({
               checked={viewSettings.showDeclinedEvents}
               onCheckedChange={() => onToggleDeclinedEvents()}
             >
-              Declined events
+              {t("Declined events")}
             </DropdownMenuCheckboxItem>
 
             <DropdownMenuCheckboxItem
               checked={viewSettings.showWeekNumbers}
               onCheckedChange={() => onToggleWeekNumbers()}
             >
-              Week numbers
+              {t("Week numbers")}
             </DropdownMenuCheckboxItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>

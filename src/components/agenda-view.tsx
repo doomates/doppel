@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import {
   Fragment,
   useCallback,
@@ -182,6 +183,7 @@ export function AgendaView({
     goToDate,
     loading,
   } = useCalendar();
+  const { t, language } = useCalendarI18n();
   const { locale, timeZone } = useCalendarConfig();
   const { reportView, reportVisibleDays, closeEventPopover } =
     useCalendarViewSync();
@@ -375,7 +377,11 @@ export function AgendaView({
                   aria-hidden
                   className="sticky top-0 z-10 border-b border-border bg-background/95 px-3 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur @xl/agenda:px-6"
                 >
-                  {format(month.date, "MMMM yyyy", { locale })}
+                  {format(
+                    month.date,
+                    language === "zh-CN" ? "yyyy'年'M'月'" : "MMMM yyyy",
+                    { locale },
+                  )}
                 </div>
                 {month.days.map((day, index) => {
                   const weekNumber = getWeek(day.date, {
@@ -392,7 +398,7 @@ export function AgendaView({
                     <Fragment key={day.date.toISOString()}>
                       {showWeekNumbers && startsWeek && (
                         <div className="px-3 pt-2 text-xxs font-medium text-muted-foreground @xl/agenda:px-6">
-                          Week {weekNumber}
+                          {t("Week {number}", { number: weekNumber })}
                         </div>
                       )}
                       <AgendaDayGroup
@@ -434,13 +440,14 @@ export function AgendaView({
  * and month cells.
  */
 function AgendaDayGroup({ day, isToday, renderRow }: AgendaDayGroupProps) {
+  const { t } = useCalendarI18n();
   const { locale } = useCalendarConfig();
   const fullDate = formatFullDate(day.date, locale);
 
   return (
     <div
       role="group"
-      aria-label={isToday ? `${fullDate}, today` : fullDate}
+      aria-label={isToday ? t("{date}, today", { date: fullDate }) : fullDate}
       data-date={format(day.date, "yyyy-MM-dd")}
       className="flex gap-3 border-b border-border px-3 py-2.5 @xl/agenda:gap-5 @xl/agenda:px-6"
     >
@@ -485,6 +492,7 @@ function AgendaDayGroup({ day, isToday, renderRow }: AgendaDayGroupProps) {
  * re-renders as the clock ticks.
  */
 function AgendaTodayRows({ day, renderRow }: AgendaTodayRowsProps) {
+  const { t } = useCalendarI18n();
   const { timeZone } = useCalendarConfig();
   // `null` on the server and during hydration: no line until then
   const now = useNow(timeZone);
@@ -492,7 +500,7 @@ function AgendaTodayRows({ day, renderRow }: AgendaTodayRowsProps) {
   if (day.entries.length === 0) {
     return (
       <p className="flex min-h-9 items-center text-sm text-muted-foreground">
-        No events today
+        {t("No events today")}
       </p>
     );
   }
@@ -537,6 +545,7 @@ function AgendaEventRow({
   onPopoverClose,
   onPopoverExpand,
 }: AgendaEventRowProps) {
+  const { t } = useCalendarI18n();
   const { event } = entry;
   // One of several selected events looks selected too
   const isInSelection = useIsEventInSelection(event.id);
@@ -549,7 +558,7 @@ function AgendaEventRow({
   // Every field is optional: plain events read as details without any
   const { location }: DetailedCalendarEvent = event;
   const timeLabel = formatAgendaTime(entry, hourCycle, locale);
-  const dayOfSpan = formatAgendaDayOfSpan(entry);
+  const dayOfSpan = formatAgendaDayOfSpan(entry, locale);
   const label = getEventLabel(event, hourCycle, locale);
   const details = [location, dayOfSpan].filter(Boolean).join(" · ");
   /** Declined by the viewer: an outline only, struck-through text */
@@ -593,7 +602,14 @@ function AgendaEventRow({
         ref={rowRef}
         role="button"
         tabIndex={0}
-        aria-label={dayOfSpan ? `${label}, ${dayOfSpan.toLowerCase()}` : label}
+        aria-label={
+          dayOfSpan
+            ? t("{event}, {day}", {
+                event: label,
+                day: dayOfSpan.toLowerCase(),
+              })
+            : label
+        }
         aria-pressed={isSelected}
         {...getEventDetailsTriggerProps({
           showEventPopover,
@@ -701,17 +717,22 @@ function AgendaEventRow({
 
 /** Shown when no events fall in the agenda's range */
 function AgendaEmptyState({ from, to }: AgendaEmptyStateProps) {
-  const { locale } = useCalendarConfig();
+  const { t, language, locale } = useCalendarI18n();
+  const monthDay = language === "zh-CN" ? "M'月'd'日'" : "MMM d";
 
   return (
     <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <CalendarCheckIcon aria-hidden className="size-5" />
       </div>
-      <p className="text-sm font-medium text-foreground">Nothing planned</p>
+      <p className="text-sm font-medium text-foreground">
+        {t("Nothing planned")}
+      </p>
       <p className="max-w-64 text-sm text-muted-foreground">
-        No events from {format(from, "MMM d", { locale })} to{" "}
-        {format(to, "MMM d", { locale })}.
+        {t("No events from {from} to {to}.", {
+          from: format(from, monthDay, { locale }),
+          to: format(to, monthDay, { locale }),
+        })}
       </p>
     </div>
   );
