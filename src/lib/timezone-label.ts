@@ -1,4 +1,5 @@
 import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-locale";
+import { zhTimeZoneCities } from "@/lib/timezone-cities-zh";
 
 /**
  * Returns the short timezone label for `date` in `timeZone` (the runtime's
@@ -22,9 +23,9 @@ export function getTimeZoneLabel(
 }
 
 /**
- * Returns the city of an IANA timezone, e.g. "Sao Paulo" for
- * "America/Sao_Paulo". Zones without one ("UTC", "Etc/GMT+3") return an
- * empty string.
+ * Returns the localized exemplar city of an IANA timezone, e.g. "Sao
+ * Paulo" or "圣保罗" for "America/Sao_Paulo". Zones without a city
+ * ("UTC", "Etc/GMT+3") return an empty string.
  */
 export function getTimeZoneCity(
   timeZone: string,
@@ -32,7 +33,8 @@ export function getTimeZoneCity(
 ): string {
   if (!timeZone.includes("/") || timeZone.startsWith("Etc/")) return "";
   const city = timeZone.slice(timeZone.lastIndexOf("/") + 1).replace(/_/g, " ");
-  return createCalendarI18n(locale).t(city);
+  const { language, t } = createCalendarI18n(locale);
+  return language === "zh-CN" ? (zhTimeZoneCities[timeZone] ?? t(city)) : city;
 }
 
 /**

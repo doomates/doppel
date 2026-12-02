@@ -110,6 +110,10 @@
           "type": "registry:lib"
         },
         {
+          "path": "src/lib/timezone-cities-zh.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/lib/recurrence.ts",
           "type": "registry:lib"
         },

@@ -67,6 +67,12 @@ test("changing language keeps event edits and persists the preference", async ({
     "placeholder",
     "标题",
   );
+  await page.getByRole("combobox", { name: "语言", exact: true }).blur();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(calendarEvent(page, "架构评审")).toBeVisible();
+  await expect(calendarEvent(page, title)).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(calendarEvent(page, title)).toBeVisible();
 
   await expect
     .poll(
@@ -136,6 +142,26 @@ test.describe("with Chinese as the preferred language", () => {
     await expect(settings).toBeVisible();
     await settings.getByRole("button", { name: "关闭", exact: true }).click();
     await expect(settings).toHaveCount(0);
+  });
+
+  test("finds an IANA time zone by its Chinese city, English city, and ID", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "添加时区", exact: true }).click();
+
+    const picker = page.locator('[data-slot="popover-content"]');
+    const search = picker.getByRole("textbox", { name: "时区", exact: true });
+    const abidjan = picker.getByRole("option", { name: /阿比让$/ });
+    for (const query of ["Africa/Abidjan", "Abidjan", "阿比让"]) {
+      await search.fill(query);
+      await expect(abidjan).toBeVisible();
+    }
+
+    await abidjan.click();
+    await expect(
+      page.getByRole("button", { name: /阿比让 时区$/ }),
+    ).toBeVisible();
   });
 
   test("keeps documentation in English and localizes standalone examples", async ({
