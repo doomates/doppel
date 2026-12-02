@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -9,8 +11,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function YearViewDayClickDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultView="year" defaultEvents={initialEvents}>
@@ -23,6 +28,7 @@ export function YearViewDayClickDemo() {
 
 /** The year, or the day that was clicked in it */
 function YearOrDay() {
+  const { t } = useCalendarI18n();
   const { view, switchView, goToDate } = useCalendar();
 
   if (view === "year") {
@@ -41,7 +47,7 @@ function YearOrDay() {
     <div className="flex h-full flex-col">
       <div className="shrink-0 border-b p-2">
         <Button variant="outline" size="sm" onClick={() => switchView("year")}>
-          Back to the year
+          {t("Back to the year")}
         </Button>
       </div>
       <div className="min-h-0 flex-1">

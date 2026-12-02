@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -10,8 +12,11 @@ import { MonthView } from "@/components/month-view";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function CalendarSettingsDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // Starts open so the docs show the dialog: start it closed in your app
   const [open, setOpen] = React.useState(true);
   const [hourCycle, setHourCycle] = React.useState<HourCycle>(12);
@@ -21,7 +26,7 @@ export function CalendarSettingsDemo() {
       <div className="flex h-full flex-col">
         <div className="flex h-12 shrink-0 items-center border-b px-3">
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            Open settings
+            {t("Open settings")}
           </Button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">

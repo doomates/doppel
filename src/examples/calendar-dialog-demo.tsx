@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { Calendar } from "@/components/calendar";
@@ -15,21 +17,24 @@ import {
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function CalendarDialogDemo() {
+  const { locale, t } = useCalendarI18n();
   // The calendar reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <div className="flex h-full items-center justify-center">
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="outline">Open the calendar</Button>
+          <Button variant="outline">{t("Open the calendar")}</Button>
         </DialogTrigger>
         {/* No `overflow-hidden` on the dialog: it would clip the event details */}
         <DialogContent className="flex h-[min(680px,85vh)] flex-col gap-0 p-0 sm:max-w-4xl">
           <DialogHeader className="shrink-0 border-b px-4 py-3">
-            <DialogTitle>Team calendar</DialogTitle>
+            <DialogTitle>{t("Team calendar")}</DialogTitle>
             <DialogDescription className="sr-only">
-              Every event of the team. Drag one to move it.
+              {t("Every event of the team. Drag one to move it.")}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1">

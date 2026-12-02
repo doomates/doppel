@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { PanelLeftIcon } from "lucide-react";
 
@@ -9,11 +11,14 @@ import { WeekView } from "@/components/week-view";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { filterShownEvents, mergeShownEvents } from "@/lib/event-utils";
-import { DEMO_CALENDARS, generateMockEvents } from "@/lib/mock-events";
+import { getDemoCalendars, generateMockEvents } from "@/lib/mock-events";
 
 export function CalendarSidebarHiddenCalendarsDemo() {
+  const { locale } = useCalendarI18n();
   // Every event, those of hidden calendars included
-  const [events, setEvents] = React.useState(() => generateMockEvents());
+  const [events, setEvents] = React.useState(() =>
+    generateMockEvents(undefined, locale),
+  );
   const [hiddenCalendarIds, setHiddenCalendarIds] = React.useState<string[]>(
     [],
   );
@@ -26,7 +31,7 @@ export function CalendarSidebarHiddenCalendarsDemo() {
       onEventsChange={(shown) =>
         setEvents(mergeShownEvents(events, shown, hiddenCalendarIds))
       }
-      calendars={DEMO_CALENDARS}
+      calendars={getDemoCalendars(locale)}
       defaultNumberOfDays={3}
     >
       {/* The inline sidebar is position: fixed; the transform keeps it in this box */}
@@ -46,6 +51,7 @@ interface LayoutProps {
 }
 
 function Layout({ hiddenCalendarIds, onHiddenCalendarIdsChange }: LayoutProps) {
+  const { t } = useCalendarI18n();
   // Phones get the sidebar as a sheet, closed until its button opens it
   const { isMobile } = useSidebar();
   const [overlayOpen, setOverlayOpen] = React.useState(false);
@@ -70,7 +76,7 @@ function Layout({ hiddenCalendarIds, onHiddenCalendarIdsChange }: LayoutProps) {
             onClick={() => setOverlayOpen(true)}
           >
             <PanelLeftIcon />
-            <span className="sr-only">Open calendar sidebar</span>
+            <span className="sr-only">{t("Open calendar sidebar")}</span>
           </Button>
         )}
         <div className="min-h-0 flex-1">

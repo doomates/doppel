@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { Calendar } from "@/components/calendar";
@@ -9,8 +11,11 @@ import { createSampleEvents } from "@/lib/sample-events";
 const MAX_LOG_LINES = 20;
 
 export function CalendarSaveChangesDemo() {
+  const { locale, t } = useCalendarI18n();
   // The calendar reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // What your server would have been sent, newest first
   const [log, setLog] = React.useState<string[]>([]);
   const record = (line: string) =>
@@ -33,12 +38,12 @@ export function CalendarSaveChangesDemo() {
         />
       </div>
       <ol
-        aria-label="Changes"
+        aria-label={t("Changes")}
         className="h-28 shrink-0 overflow-y-auto border-t p-3 font-mono text-xs"
       >
         {log.length === 0 && (
           <li className="font-sans text-muted-foreground">
-            Drag, resize, create or delete an event.
+            {t("Drag, resize, create or delete an event.")}
           </li>
         )}
         {log.map((line, index) => (

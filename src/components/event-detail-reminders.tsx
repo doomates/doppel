@@ -104,7 +104,10 @@ const ALL_DAY_PRESETS: EventReminder[] = [
  * "10min", "1hour", "2days" (with a hair space, as Notion sets it), or null
  * for a reminder at the start of the event
  */
-function formatReminderAmount(reminder: EventReminder, locale?: Locale): string | null {
+function formatReminderAmount(
+  reminder: EventReminder,
+  locale?: Locale,
+): string | null {
   if (reminder.amount === 0) return null;
   const { language, t } = createCalendarI18n(locale);
   if (language === "zh-CN") {
@@ -189,7 +192,10 @@ function getSuggestions(
   }
 
   return presets.filter((preset) =>
-    (formatReminderAmount(preset, locale) ?? createCalendarI18n(locale).t(AT_START_LABEL))
+    (
+      formatReminderAmount(preset, locale) ??
+      createCalendarI18n(locale).t(AT_START_LABEL)
+    )
       .toLowerCase()
       .includes(trimmed),
   );
@@ -469,7 +475,9 @@ export function EventDetailReminders<
           // Read-only details: the heading without the input
           <div className={cn(ROW_BOX_CLASS, "border border-transparent")}>
             {bell}
-            <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t("Reminders")}</span>
+            <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>
+              {t("Reminders")}
+            </span>
           </div>
         ) : (
           <div
@@ -546,7 +554,11 @@ export function EventDetailReminders<
               <button
                 type="button"
                 aria-label={t("Remove reminder: {reminder}", {
-                  reminder: formatReminderLabel(reminder, hourCycle, locale).replace("\u200A", " "),
+                  reminder: formatReminderLabel(
+                    reminder,
+                    hourCycle,
+                    locale,
+                  ).replace("\u200A", " "),
                 })}
                 className={cn(
                   "flex size-5 shrink-0 items-center justify-center rounded-sm opacity-0 group-hover/reminder:opacity-100 focus-visible:opacity-100",

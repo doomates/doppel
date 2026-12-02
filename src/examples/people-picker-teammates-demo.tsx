@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -11,8 +13,11 @@ import { DEMO_CONTACTS, generateContactEvents } from "@/lib/mock-events";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function PeoplePickerTeammatesDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   const [open, setOpen] = React.useState(false);
   // Your app owns whose calendars show: the picker reports each change
   const [teammates, setTeammates] = React.useState<string[]>([]);
@@ -24,7 +29,7 @@ export function PeoplePickerTeammatesDemo() {
   const handleTeammatesChange = (emails: string[]) => {
     setTeammates(emails);
     // Stands in for a request to your calendar API for these people's events
-    const everyone = generateContactEvents();
+    const everyone = generateContactEvents(undefined, locale);
     setContactEvents(
       Object.fromEntries(emails.map((email) => [email, everyone[email] ?? []])),
     );
@@ -42,10 +47,10 @@ export function PeoplePickerTeammatesDemo() {
       <div className="flex h-[600px] flex-col">
         <div className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            Show teammate calendar...
+            {t("Show teammate calendar...")}
           </Button>
           <p className="min-w-0 truncate text-sm text-muted-foreground">
-            {teammates.length > 0 ? teammates.join(", ") : "Nobody yet"}
+            {teammates.length > 0 ? teammates.join(", ") : t("Nobody yet")}
           </p>
         </div>
         <div className="min-h-0 flex-1">

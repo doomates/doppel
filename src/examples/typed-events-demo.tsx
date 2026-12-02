@@ -1,6 +1,9 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
+import type { Locale } from "date-fns";
 import { DoorOpenIcon, UsersIcon } from "lucide-react";
 
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -27,17 +30,19 @@ const ROOMS = ["Atlas", "Borealis", "Cosmos"];
 const PEOPLE = ["Ana", "Sam", "Lee", "Kai", "Noor"];
 
 /** Turns the shared sample events into meetings with a room and attendees */
-function createSampleMeetings(): Meeting[] {
-  return createSampleEvents(new Date()).map((event, index) => ({
-    id: event.id,
-    title: event.title,
-    start: event.start,
-    end: event.end,
-    isAllDay: event.isAllDay,
-    color: event.color,
-    room: ROOMS[index % ROOMS.length],
-    attendees: PEOPLE.slice(0, (index % PEOPLE.length) + 1),
-  }));
+function createSampleMeetings(locale: Locale): Meeting[] {
+  return createSampleEvents(new Date(), undefined, locale).map(
+    (event, index) => ({
+      id: event.id,
+      title: event.title,
+      start: event.start,
+      end: event.end,
+      isAllDay: event.isAllDay,
+      color: event.color,
+      room: ROOMS[index % ROOMS.length],
+      attendees: PEOPLE.slice(0, (index % PEOPLE.length) + 1),
+    }),
+  );
 }
 
 /**
@@ -59,9 +64,10 @@ function createMeeting(range: NewEventRange): Meeting {
 }
 
 export function TypedEventsDemo() {
+  const { locale } = useCalendarI18n();
   // `Meeting` is inferred from `defaultEvents`, so every callback and
   // renderer below receives a `Meeting`, not a plain `CalendarEvent`
-  const [initialEvents] = React.useState(createSampleMeetings);
+  const [initialEvents] = React.useState(() => createSampleMeetings(locale));
 
   return (
     <CalendarProvider
@@ -99,6 +105,7 @@ function renderMeetingDetails(props: EventDetailsRenderProps<Meeting>) {
 }
 
 function MeetingDetails({ event, close }: EventDetailsRenderProps<Meeting>) {
+  const { t } = useCalendarI18n();
   const { updateEvent } = useCalendar<Meeting>();
 
   return (
@@ -113,7 +120,7 @@ function MeetingDetails({ event, close }: EventDetailsRenderProps<Meeting>) {
           <UsersIcon strokeWidth={1.5} className="size-3.5" />
           {event.attendees.length > 0
             ? event.attendees.join(", ")
-            : "No attendees yet"}
+            : t("No attendees yet")}
         </span>
       </div>
       <div className="flex gap-2">
@@ -127,10 +134,10 @@ function MeetingDetails({ event, close }: EventDetailsRenderProps<Meeting>) {
             })
           }
         >
-          Change room
+          {t("Change room")}
         </Button>
         <Button variant="ghost" size="sm" onClick={close}>
-          Done
+          {t("Done")}
         </Button>
       </div>
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { useCalendarPeople } from "@/components/calendar-people";
@@ -18,11 +20,16 @@ const CONTACTS: EventContact[] = [
 ];
 
 export function MeetWithDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // Other people's events, by email. Load yours when `onMeetWithChange` or
   // `onVisibleRangeChange` fires, from your calendar API's free/busy
-  const [contactEvents] = React.useState(() => generateContactEvents());
+  const [contactEvents] = React.useState(() =>
+    generateContactEvents(undefined, locale),
+  );
 
   return (
     <CalendarProvider
@@ -45,12 +52,13 @@ export function MeetWithDemo() {
 
 /** Your own control for who the meeting is with */
 function People() {
+  const { t } = useCalendarI18n();
   const { contacts, meetWith, addMeetWith, removeMeetWith } =
     useCalendarPeople();
 
   return (
     <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
-      <p className="text-sm text-muted-foreground">Meet with</p>
+      <p className="text-sm text-muted-foreground">{t("Meet with")}</p>
       {contacts.map(({ email, name }) => {
         const isIn = meetWith.includes(email);
         return (

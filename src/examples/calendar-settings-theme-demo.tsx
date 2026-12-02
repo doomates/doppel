@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { useTheme } from "next-themes";
 
@@ -14,8 +16,11 @@ import { createSampleEvents } from "@/lib/sample-events";
 const THEMES: CalendarTheme[] = ["system", "light", "dark"];
 
 export function CalendarSettingsThemeDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   const [open, setOpen] = React.useState(false);
   // The clock is the provider's `hourCycle`, so your app keeps it
   const [hourCycle, setHourCycle] = React.useState<HourCycle>(12);
@@ -27,7 +32,7 @@ export function CalendarSettingsThemeDemo() {
       <div className="flex h-[600px] flex-col">
         <div className="flex h-12 shrink-0 items-center border-b px-3">
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            Open settings
+            {t("Open settings")}
           </Button>
         </div>
         <div className="min-h-0 flex-1">

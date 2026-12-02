@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { CalendarDays, Inbox, Settings } from "lucide-react";
 
@@ -14,6 +16,7 @@ const ITEMS = [
 ];
 
 export function SidebarOverlayDemo() {
+  const { t } = useCalendarI18n();
   const [open, setOpen] = React.useState(false);
   const [side, setSide] = React.useState<"left" | "right">("left");
 
@@ -25,21 +28,21 @@ export function SidebarOverlayDemo() {
   return (
     <div className="flex h-full items-center justify-center gap-2">
       <Button variant="outline" onClick={() => openFrom("left")}>
-        Open from the left
+        {t("Open from the left")}
       </Button>
       <Button variant="outline" onClick={() => openFrom("right")}>
-        Open from the right
+        {t("Open from the right")}
       </Button>
       <SidebarOverlay
         open={open}
         onOpenChange={setOpen}
         side={side}
-        title="Example sidebar"
-        description="A sidebar shown as a sheet."
+        title={t("Example sidebar")}
+        description={t("A sidebar shown as a sheet.")}
         style={{ "--sidebar-width": "15rem" } as React.CSSProperties}
       >
         <div className="flex h-14 shrink-0 items-center px-4 text-sm font-semibold text-sidebar-primary">
-          Workspace
+          {t("Workspace")}
         </div>
         <nav className="flex flex-col gap-0.5 px-2">
           {ITEMS.map(({ label, icon: Icon }) => (
@@ -50,7 +53,7 @@ export function SidebarOverlayDemo() {
               onClick={() => setOpen(false)}
             >
               <Icon className="size-4" />
-              {label}
+              {t(label)}
             </button>
           ))}
         </nav>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -8,8 +10,11 @@ import { Switch } from "@/components/ui/switch";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function ViewSettingsDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider
@@ -30,6 +35,7 @@ export function ViewSettingsDemo() {
 
 /** Your own controls for what the view dropdown and the command menu change */
 function Settings() {
+  const { t } = useCalendarI18n();
   const {
     viewSettings,
     weekStartsOn,
@@ -45,21 +51,21 @@ function Settings() {
           checked={viewSettings.showWeekends}
           onCheckedChange={toggleWeekends}
         />
-        Weekends
+        {t("Weekends")}
       </label>
       <label className="flex items-center gap-2">
         <Switch
           checked={viewSettings.showWeekNumbers}
           onCheckedChange={toggleWeekNumbers}
         />
-        Week numbers
+        {t("Week numbers")}
       </label>
       <label className="flex items-center gap-2">
         <Switch
           checked={weekStartsOn === 1}
           onCheckedChange={(checked) => setWeekStartsOn(checked ? 1 : 0)}
         />
-        Start on Monday
+        {t("Start on Monday")}
       </label>
     </div>
   );

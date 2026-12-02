@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
@@ -9,8 +11,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function YearViewToolbarDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultView="year" defaultEvents={initialEvents}>
@@ -26,21 +31,22 @@ export function YearViewToolbarDemo() {
 
 /** In year view, previous and next move a year */
 function Toolbar() {
+  const { t } = useCalendarI18n();
   const { year, goToToday, goToPrev, goToNext } = useCalendar();
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
       <h2 className="flex-1 text-sm font-semibold tabular-nums">{year}</h2>
       <Button variant="outline" size="sm" onClick={goToToday}>
-        This year
+        {t("This year")}
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={goToPrev}>
         <ChevronLeftIcon />
-        <span className="sr-only">Previous year</span>
+        <span className="sr-only">{t("Previous year")}</span>
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={goToNext}>
         <ChevronRightIcon />
-        <span className="sr-only">Next year</span>
+        <span className="sr-only">{t("Next year")}</span>
       </Button>
     </header>
   );

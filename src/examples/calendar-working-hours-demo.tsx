@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { Calendar } from "@/components/calendar";
@@ -10,9 +12,10 @@ import { createSampleEvents } from "@/lib/sample-events";
 const WEEK_STARTS_ON: WeekStartsOn = 1;
 
 export function CalendarWorkingHoursDemo() {
+  const { locale } = useCalendarI18n();
   // The calendar reads its initial events once, so create them once
   const [initialEvents] = React.useState(() =>
-    createSampleEvents(new Date(), WEEK_STARTS_ON),
+    createSampleEvents(new Date(), WEEK_STARTS_ON, locale),
   );
 
   return (

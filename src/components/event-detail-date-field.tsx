@@ -65,7 +65,11 @@ function DatePickerCaption({ calendarMonth }: MonthCaptionProps) {
     <div className="grid h-[33px] grid-cols-7 items-center">
       <span className="col-span-5 pl-[11px] text-calendar-menu-foreground/80">
         {t("{month} {year}", {
-          month: format(calendarMonth.date, language === "zh-CN" ? "M月" : "LLLL", { locale }),
+          month: format(
+            calendarMonth.date,
+            language === "zh-CN" ? "M月" : "LLLL",
+            { locale },
+          ),
           year: format(calendarMonth.date, "yyyy", { locale }),
         })}
       </span>

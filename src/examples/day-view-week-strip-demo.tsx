@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addDays, format, isSameDay, startOfWeek } from "date-fns";
 
@@ -12,8 +14,11 @@ import { createSampleEvents } from "@/lib/sample-events";
 const DAYS_PER_WEEK = 7;
 
 export function DayViewWeekStripDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents}>
@@ -29,6 +34,7 @@ export function DayViewWeekStripDemo() {
 
 /** The week of the day on screen: click a day to show it */
 function WeekStrip() {
+  const { locale } = useCalendarI18n();
   // In day view, `currentDate` is the day shown. It follows sideways scrolling too
   const { currentDate, goToDate } = useCalendar();
   const weekStart = startOfWeek(currentDate);
@@ -46,7 +52,7 @@ function WeekStrip() {
           onClick={() => goToDate(day)}
         >
           <span className="text-[11px] font-normal opacity-70">
-            {format(day, "EEE")}
+            {format(day, "EEE", { locale })}
           </span>
           <span className="text-sm tabular-nums">{format(day, "d")}</span>
         </Button>

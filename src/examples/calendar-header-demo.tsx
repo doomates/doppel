@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { XIcon } from "lucide-react";
 
@@ -15,8 +17,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function CalendarHeaderDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     // Week numbers on, so the title names the week ("Week 23")
@@ -31,6 +36,7 @@ export function CalendarHeaderDemo() {
 
 /** Your app's panels around the calendar, with the header on top */
 function CalendarLayout() {
+  const { t } = useCalendarI18n();
   const { view } = useCalendar();
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [contextPanelOpen, setContextPanelOpen] = React.useState(false);
@@ -48,7 +54,7 @@ function CalendarLayout() {
     <div className="flex h-full">
       {sidebarOpen && (
         <aside className="w-44 shrink-0 border-r p-3 text-sm text-muted-foreground">
-          Sidebar
+          {t("Sidebar")}
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -73,7 +79,7 @@ function CalendarLayout() {
       </div>
       {contextPanelOpen && (
         <aside className="flex w-56 shrink-0 items-start justify-between border-l p-3 text-sm text-muted-foreground">
-          Context panel
+          {t("Context panel")}
           <Button
             variant="ghost"
             size="icon"
@@ -81,7 +87,7 @@ function CalendarLayout() {
             onClick={toggleContextPanel}
           >
             <XIcon />
-            <span className="sr-only">Close context panel</span>
+            <span className="sr-only">{t("Close context panel")}</span>
           </Button>
         </aside>
       )}

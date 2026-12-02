@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { format, isSameDay } from "date-fns";
 
@@ -8,8 +10,11 @@ import { YearView } from "@/components/year-view";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function YearViewDayEventsDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // The day picked in the year, or `null` before the first click
   const [pickedDay, setPickedDay] = React.useState<Date | null>(null);
 
@@ -31,6 +36,7 @@ export function YearViewDayEventsDemo() {
 
 /** The picked day's events, from the provider */
 function DayEvents({ day }: { day: Date | null }) {
+  const { t, locale, language } = useCalendarI18n();
   const { events } = useCalendar();
   // Events that start that day. For repeating events, expand them first
   // with `expandRecurringEvents()` from `@/lib/recurrence`
@@ -41,17 +47,23 @@ function DayEvents({ day }: { day: Date | null }) {
   return (
     <aside className="h-36 shrink-0 overflow-y-auto border-t p-3 text-sm @lg:h-auto @lg:w-48 @lg:border-t-0 @lg:border-l">
       <h3 className="font-semibold">
-        {day ? format(day, "EEEE, MMM d") : "Pick a day"}
+        {day
+          ? format(day, language === "zh-CN" ? "M月d日 EEEE" : "EEEE, MMM d", {
+              locale,
+            })
+          : t("Pick a day")}
       </h3>
       {day && dayEvents.length === 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">No events.</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t("No events.")}</p>
       )}
       <ul className="mt-2 flex flex-col gap-2">
         {dayEvents.map((event) => (
           <li key={event.id}>
             <p className="truncate text-xs font-medium">{event.title}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
-              {event.isAllDay ? "All day" : format(event.start, "p")}
+              {event.isAllDay
+                ? t("All day")
+                : format(event.start, "p", { locale })}
             </p>
           </li>
         ))}

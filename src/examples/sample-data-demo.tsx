@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { Calendar } from "@/components/calendar";
@@ -9,11 +11,11 @@ import type {
 } from "@/components/calendar-types";
 import { DEMO_CONFERENCE_PROVIDERS } from "@/lib/conference-providers";
 import {
-  DEMO_CALENDARS,
+  getDemoCalendars,
   DEMO_CONTACTS,
-  DEMO_LOCATION_SUGGESTIONS,
+  getDemoLocationSuggestions,
   DEMO_PRIMARY_CALENDAR_ID,
-  DEMO_ROOMS,
+  getDemoRooms,
   generateMockEvents,
 } from "@/lib/mock-events";
 
@@ -30,17 +32,20 @@ function createEvent(range: NewEventRange): DetailedCalendarEvent {
 }
 
 export function SampleDataDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => generateMockEvents());
+  const [initialEvents] = React.useState(() =>
+    generateMockEvents(undefined, locale),
+  );
 
   return (
     <Calendar
       defaultEvents={initialEvents}
-      calendars={DEMO_CALENDARS}
+      calendars={getDemoCalendars(locale)}
       contacts={DEMO_CONTACTS}
-      rooms={DEMO_ROOMS}
+      rooms={getDemoRooms(locale)}
       conferenceProviders={DEMO_CONFERENCE_PROVIDERS}
-      locationSuggestions={DEMO_LOCATION_SUGGESTIONS}
+      locationSuggestions={getDemoLocationSuggestions(locale)}
       createEvent={createEvent}
     />
   );

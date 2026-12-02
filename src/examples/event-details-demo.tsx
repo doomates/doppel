@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { format } from "date-fns";
 
@@ -14,10 +16,10 @@ import type {
 } from "@/components/calendar-types";
 import { DEMO_CONFERENCE_PROVIDERS } from "@/lib/conference-providers";
 import {
-  DEMO_CALENDARS,
+  getDemoCalendars,
   DEMO_CONTACTS,
-  DEMO_LOCATION_SUGGESTIONS,
-  DEMO_ROOMS,
+  getDemoLocationSuggestions,
+  getDemoRooms,
 } from "@/lib/mock-events";
 import { formatRecurrenceRule, getEventRecurrenceRule } from "@/lib/recurrence";
 
@@ -42,11 +44,18 @@ const INITIAL_EVENT: DetailedCalendarEvent = {
 };
 
 /** "10 minutes", "1 day at 9:00" */
-function formatReminder({ amount, unit, time }: EventReminder): string {
+function formatReminder(
+  { amount, unit, time }: EventReminder,
+  t: ReturnType<typeof useCalendarI18n>["t"],
+): string {
   const units = amount === 1 ? unit.slice(0, -1) : unit;
-  if (!time) return `${amount} ${units}`;
+  const label = t("{amount} {unit}", { amount, unit: t(units) });
+  if (!time) return label;
   const minutes = String(time.minutes).padStart(2, "0");
-  return `${amount} ${units} at ${time.hours}:${minutes}`;
+  return t("{reminder} at {time}", {
+    reminder: label,
+    time: `${time.hours}:${minutes}`,
+  });
 }
 
 /** The values joined, or nothing for an empty list */
@@ -56,14 +65,29 @@ function joinList(values: string[] | undefined): string | undefined {
 
 /** Every field the panel edits, as the event holds it */
 function EventState({ event }: { event: DetailedCalendarEvent }) {
+  const { t, language } = useCalendarI18n();
   const { locale } = useCalendarConfig();
   const rule = getEventRecurrenceRule(event);
 
   const fields: [string, string | undefined][] = [
     ["title", event.title],
     ["kind", event.kind],
-    ["start", format(event.start, "EEE MMM d, p", { locale })],
-    ["end", format(event.end, "EEE MMM d, p", { locale })],
+    [
+      "start",
+      format(
+        event.start,
+        language === "zh-CN" ? "M月d日 EEE p" : "EEE MMM d, p",
+        { locale },
+      ),
+    ],
+    [
+      "end",
+      format(
+        event.end,
+        language === "zh-CN" ? "M月d日 EEE p" : "EEE MMM d, p",
+        { locale },
+      ),
+    ],
     ["isAllDay", String(Boolean(event.isAllDay))],
     ["timeZone", event.timeZone],
     [
@@ -76,8 +100,8 @@ function EventState({ event }: { event: DetailedCalendarEvent }) {
         event.participants?.map((p) =>
           [
             p.name ?? p.email,
-            p.organizer && "(organizer)",
-            p.optional && "(optional)",
+            p.organizer && `(${t("organizer")})`,
+            p.optional && `(${t("optional")})`,
           ]
             .filter(Boolean)
             .join(" "),
@@ -95,7 +119,10 @@ function EventState({ event }: { event: DetailedCalendarEvent }) {
     ["color", event.color],
     ["status", event.status],
     ["visibility", event.visibility],
-    ["reminders", joinList(event.reminders?.map(formatReminder))],
+    [
+      "reminders",
+      joinList(event.reminders?.map((reminder) => formatReminder(reminder, t))),
+    ],
   ];
 
   return (
@@ -119,7 +146,13 @@ function EventState({ event }: { event: DetailedCalendarEvent }) {
 }
 
 export function EventDetailsDemo() {
-  const [event, setEvent] = React.useState(INITIAL_EVENT);
+  const { t, locale } = useCalendarI18n();
+  const [event, setEvent] = React.useState(() => ({
+    ...INITIAL_EVENT,
+    title: t(INITIAL_EVENT.title),
+    location: t(INITIAL_EVENT.location!),
+    description: t(INITIAL_EVENT.description!),
+  }));
 
   return (
     // The provider supplies what the panel offers to pick from: calendars,
@@ -127,11 +160,11 @@ export function EventDetailsDemo() {
     // (@calendarcn/sample-data and @calendarcn/conference-providers). Without
     // one, those sections have nothing to offer, and the rest still work.
     <CalendarProvider
-      calendars={DEMO_CALENDARS}
+      calendars={getDemoCalendars(locale)}
       contacts={DEMO_CONTACTS}
-      rooms={DEMO_ROOMS}
+      rooms={getDemoRooms(locale)}
       conferenceProviders={DEMO_CONFERENCE_PROVIDERS}
-      locationSuggestions={DEMO_LOCATION_SUGGESTIONS}
+      locationSuggestions={getDemoLocationSuggestions(locale)}
     >
       {/* Side by side when the container is wide enough, stacked otherwise */}
       <div className="@container h-full overflow-y-auto bg-muted/40">

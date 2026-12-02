@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
@@ -9,8 +11,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function WeekViewToolbarDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents}>
@@ -26,6 +31,7 @@ export function WeekViewToolbarDemo() {
 
 /** Any component inside the provider can read the calendar and move it */
 function Toolbar() {
+  const { t } = useCalendarI18n();
   const { monthName, year, goToToday, goToPrev, goToNext } = useCalendar();
 
   return (
@@ -35,15 +41,15 @@ function Toolbar() {
         {monthName} {year}
       </h2>
       <Button variant="outline" size="sm" onClick={goToToday}>
-        Today
+        {t("Today")}
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={goToPrev}>
         <ChevronLeftIcon />
-        <span className="sr-only">Previous week</span>
+        <span className="sr-only">{t("Previous week")}</span>
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={goToNext}>
         <ChevronRightIcon />
-        <span className="sr-only">Next week</span>
+        <span className="sr-only">{t("Next week")}</span>
       </Button>
     </header>
   );

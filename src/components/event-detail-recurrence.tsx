@@ -223,7 +223,10 @@ function getRecurrenceLabel(
   if (rule) return describeRecurrenceRule(rule, start, locale);
   if (!event.recurrence) return null;
   if (isRRule(event.recurrence)) {
-    return { ...CUSTOM_RECURRENCE_LABEL, main: createCalendarI18n(locale).t(CUSTOM_RECURRENCE_LABEL.main) };
+    return {
+      ...CUSTOM_RECURRENCE_LABEL,
+      main: createCalendarI18n(locale).t(CUSTOM_RECURRENCE_LABEL.main),
+    };
   }
   return { main: event.recurrence, detail: "" };
 }
@@ -242,7 +245,11 @@ function getDialogEnd(
 /** Formats the custom dialog's end date: "Sun Dec 6", "Su Nov 7 '27" another year */
 function formatEndDate(date: Date, locale: Locale): string {
   if (createCalendarI18n(locale).language === "zh-CN") {
-    return format(date, isSameYear(date, new Date()) ? "M月d日" : "yyyy年M月d日", { locale });
+    return format(
+      date,
+      isSameYear(date, new Date()) ? "M月d日" : "yyyy年M月d日",
+      { locale },
+    );
   }
   if (isSameYear(date, new Date()))
     return format(date, "EEE MMM d", { locale });
@@ -485,7 +492,9 @@ function CustomRecurrenceDialog({
         )}
         onKeyDown={stopEscapePropagation}
       >
-        <DialogTitle className="text-base font-medium">{t("Repeat")}</DialogTitle>
+        <DialogTitle className="text-base font-medium">
+          {t("Repeat")}
+        </DialogTitle>
         <DialogDescription className="sr-only">
           {t("How often the event repeats and when it stops")}
         </DialogDescription>
@@ -541,7 +550,11 @@ function CustomRecurrenceDialog({
           {frequency === "weekly" && (
             <div className="flex items-center gap-2">
               <span className="w-12 shrink-0 text-foreground">{t("On")}</span>
-              <div className="flex gap-[9px]" role="group" aria-label={t("Days")}>
+              <div
+                className="flex gap-[9px]"
+                role="group"
+                aria-label={t("Days")}
+              >
                 {DIALOG_WEEKDAYS.map((day) => {
                   const selected = weekdays.includes(day);
                   const date = new Date(start);

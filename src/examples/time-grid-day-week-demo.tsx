@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -8,8 +10,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function TimeGridDayWeekDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents}>
@@ -22,6 +27,7 @@ export function TimeGridDayWeekDemo() {
 
 /** Your own header over one grid that shows a day or a week */
 function DayWeekGrid() {
+  const { t } = useCalendarI18n();
   const { view, switchView, monthName, year } = useCalendar();
   // The provider's view can be any of five: the grid draws two of them
   const gridView = view === "day" ? "day" : "week";
@@ -37,14 +43,14 @@ function DayWeekGrid() {
           size="sm"
           onClick={() => switchView("day")}
         >
-          Day
+          {t("Day")}
         </Button>
         <Button
           variant={gridView === "week" ? "secondary" : "ghost"}
           size="sm"
           onClick={() => switchView("week")}
         >
-          Week
+          {t("Week")}
         </Button>
       </header>
       <div className="min-h-0 flex-1">

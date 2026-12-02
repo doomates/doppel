@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { MapPinIcon, RepeatIcon } from "lucide-react";
 
@@ -21,8 +23,11 @@ const TEXT_CLASS =
   "text-[0.625rem] leading-tight text-event dark:text-event-foreground/85";
 
 export function CustomEventContentDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider

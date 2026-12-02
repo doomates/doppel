@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -53,8 +55,11 @@ const THEMES = [
 type ThemeId = (typeof THEMES)[number]["id"];
 
 export function ThemingDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   const [theme, setTheme] = React.useState<ThemeId>("app");
 
   return (
@@ -62,7 +67,7 @@ export function ThemingDemo() {
       {theme === "indigo" && <style>{INDIGO_TOKENS}</style>}
       <div
         role="group"
-        aria-label="Calendar tokens"
+        aria-label={t("Calendar tokens")}
         className="flex shrink-0 items-center gap-1 border-b p-2 text-xs"
       >
         {THEMES.map(({ id, label }) => (
@@ -78,11 +83,11 @@ export function ThemingDemo() {
                 : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
             )}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
         <span className="ml-2 text-muted-foreground">
-          Click an event, then open one of its menus.
+          {t("Click an event, then open one of its menus.")}
         </span>
       </div>
       {/* Two calendars share this page: their single-key shortcuts are off */}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { CircleHelpIcon } from "lucide-react";
 
@@ -7,7 +9,7 @@ import { CalendarApp } from "@/components/calendar-app";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  DEMO_CALENDARS,
+  getDemoCalendars,
   DEMO_CONTACTS,
   generateMockEvents,
 } from "@/lib/mock-events";
@@ -16,13 +18,16 @@ import {
 const HELP_URL = "https://calendarcn.xyz/docs";
 
 export function CalendarAppSettingsDemo() {
+  const { locale, t } = useCalendarI18n();
   // The app reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => generateMockEvents());
+  const [initialEvents] = React.useState(() =>
+    generateMockEvents(undefined, locale),
+  );
 
   return (
     <CalendarApp
       defaultEvents={initialEvents}
-      calendars={DEMO_CALENDARS}
+      calendars={getDemoCalendars(locale)}
       contacts={DEMO_CONTACTS}
       // The settings dialog: ⌘, and "Go to settings" in the command menu open it
       settingsDialog
@@ -42,7 +47,7 @@ export function CalendarAppSettingsDemo() {
         <Button variant="ghost" size="icon" className="size-7" asChild>
           <a href={HELP_URL} target="_blank" rel="noreferrer">
             <CircleHelpIcon />
-            <span className="sr-only">Help</span>
+            <span className="sr-only">{t("Help")}</span>
           </a>
         </Button>
       }

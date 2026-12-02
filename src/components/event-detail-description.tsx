@@ -101,7 +101,9 @@ function fitToText(textarea: HTMLTextAreaElement) {
 function DescriptionText({ description }: { description: string }) {
   const { t } = useCalendarI18n();
   if (!description) {
-    return <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t("Description")}</span>;
+    return (
+      <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t("Description")}</span>
+    );
   }
 
   return (

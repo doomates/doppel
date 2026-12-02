@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -9,8 +11,11 @@ import type { DetailedCalendarEvent } from "@/components/calendar-types";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function EventDetailsSidePanelDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={3}>
@@ -30,6 +35,7 @@ export function EventDetailsSidePanelDemo() {
 
 /** The selected event's details, wired to the provider as the popover is */
 function SidePanel() {
+  const { t } = useCalendarI18n();
   const {
     selectedEvent,
     eventDraft,
@@ -44,7 +50,7 @@ function SidePanel() {
   if (!selectedEvent) {
     return (
       <aside className="h-64 shrink-0 border-t p-4 text-sm text-muted-foreground @2xl:h-auto @2xl:w-[320px] @2xl:border-t-0 @2xl:border-l">
-        Click an event, or double-click an empty slot to create one.
+        {t("Click an event, or double-click an empty slot to create one.")}
       </aside>
     );
   }

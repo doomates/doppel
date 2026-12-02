@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -15,8 +17,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function SchedulingPanelDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={3}>
@@ -50,16 +55,17 @@ export function SchedulingPanelDemo() {
 
 /** What the panel's place shows before marking starts */
 function StartScheduling() {
+  const { t } = useCalendarI18n();
   const scheduling = useScheduling();
   if (!scheduling || scheduling.isPicking) return null;
 
   return (
     <div className="flex flex-col items-start gap-3 p-4 text-sm">
       <p className="text-sidebar-foreground/70">
-        Mark the times you&apos;re free, then copy them as a message.
+        {t("Mark the times you're free, then copy them as a message.")}
       </p>
       <Button size="sm" onClick={() => scheduling.startPicking()}>
-        Share availability
+        {t("Share availability")}
       </Button>
     </div>
   );

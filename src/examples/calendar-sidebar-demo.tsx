@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { ChevronLeftIcon, ChevronRightIcon, PanelLeftIcon } from "lucide-react";
 
@@ -41,14 +43,20 @@ const CALENDARS: CalendarInfo[] = [
 ];
 
 export function CalendarSidebarDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider
       defaultEvents={initialEvents}
       defaultNumberOfDays={3}
-      calendars={CALENDARS}
+      calendars={CALENDARS.map((calendar) => ({
+        ...calendar,
+        name: t(calendar.name),
+      }))}
       // The mini calendar's week numbers follow this setting
       defaultViewSettings={{ showWeekNumbers: true }}
     >
@@ -61,6 +69,7 @@ export function CalendarSidebarDemo() {
 }
 
 function CalendarWithSidebar() {
+  const { t } = useCalendarI18n();
   // Phones get the sidebar as an overlay, closed until opened
   const { isMobile } = useSidebar();
   const { monthName, year, goToPrev, goToNext } = useCalendar();
@@ -92,10 +101,10 @@ function CalendarWithSidebar() {
             onClick={toggleSidebar}
           >
             <PanelLeftIcon />
-            <span className="sr-only">Toggle calendar sidebar</span>
+            <span className="sr-only">{t("Toggle calendar sidebar")}</span>
           </Button>
           <h2 className="flex-1 truncate text-base font-extrabold">
-            {monthName} {year}
+            {t("{month} {year}", { month: monthName, year })}
           </h2>
           <Button
             variant="ghost"
@@ -104,7 +113,7 @@ function CalendarWithSidebar() {
             onClick={goToPrev}
           >
             <ChevronLeftIcon />
-            <span className="sr-only">Previous days</span>
+            <span className="sr-only">{t("Previous days")}</span>
           </Button>
           <Button
             variant="ghost"
@@ -113,7 +122,7 @@ function CalendarWithSidebar() {
             onClick={goToNext}
           >
             <ChevronRightIcon />
-            <span className="sr-only">Next days</span>
+            <span className="sr-only">{t("Next days")}</span>
           </Button>
         </header>
         <div className="flex flex-1 flex-col overflow-hidden">

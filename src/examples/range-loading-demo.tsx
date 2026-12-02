@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import {
   addDays,
@@ -69,6 +71,7 @@ interface RangeLogEntry {
 }
 
 export function RangeLoadingDemo() {
+  const { t } = useCalendarI18n();
   const [events, setEvents] = React.useState<CalendarEvent[]>([]);
   const [pendingRequests, setPendingRequests] = React.useState(0);
   const [log, setLog] = React.useState<RangeLogEntry[]>([]);
@@ -80,37 +83,45 @@ export function RangeLoadingDemo() {
 
   // The calendar calls this once on mount and whenever the visible dates
   // change: fetch the range unless it was fetched before
-  const loadRange = React.useCallback((range: VisibleRange) => {
-    currentRangeRef.current = range;
-    const id = nextLogIdRef.current++;
-    const addEntry = (entry: RangeLogEntry) =>
-      setLog((prev) => [entry, ...prev].slice(0, MAX_LOG_ENTRIES));
+  const loadRange = React.useCallback(
+    (range: VisibleRange) => {
+      currentRangeRef.current = range;
+      const id = nextLogIdRef.current++;
+      const addEntry = (entry: RangeLogEntry) =>
+        setLog((prev) => [entry, ...prev].slice(0, MAX_LOG_ENTRIES));
 
-    const key = `${range.start.toISOString()}/${range.end.toISOString()}`;
-    if (fetchedRangesRef.current.has(key)) {
-      addEntry({ id, range, status: "cached", count: null });
-      return;
-    }
-    fetchedRangesRef.current.add(key);
-    addEntry({ id, range, status: "loading", count: null });
-    setPendingRequests((count) => count + 1);
+      const key = `${range.start.toISOString()}/${range.end.toISOString()}`;
+      if (fetchedRangesRef.current.has(key)) {
+        addEntry({ id, range, status: "cached", count: null });
+        return;
+      }
+      fetchedRangesRef.current.add(key);
+      addEntry({ id, range, status: "loading", count: null });
+      setPendingRequests((count) => count + 1);
 
-    fetchEvents(range).then((fetched) => {
-      // Keep what the calendar already has (and any edits to it), add the rest
-      setEvents((prev) => {
-        const knownIds = new Set(prev.map((event) => event.id));
-        return [...prev, ...fetched.filter((event) => !knownIds.has(event.id))];
+      fetchEvents(range).then((fetched) => {
+        // Keep what the calendar already has (and any edits to it), add the rest
+        setEvents((prev) => {
+          const knownIds = new Set(prev.map((event) => event.id));
+          return [
+            ...prev,
+            ...fetched
+              .filter((event) => !knownIds.has(event.id))
+              .map((event) => ({ ...event, title: t(event.title) })),
+          ];
+        });
+        setLog((prev) =>
+          prev.map((entry) =>
+            entry.id === id
+              ? { ...entry, status: "loaded", count: fetched.length }
+              : entry,
+          ),
+        );
+        setPendingRequests((count) => count - 1);
       });
-      setLog((prev) =>
-        prev.map((entry) =>
-          entry.id === id
-            ? { ...entry, status: "loaded", count: fetched.length }
-            : entry,
-        ),
-      );
-      setPendingRequests((count) => count - 1);
-    });
-  }, []);
+    },
+    [t],
+  );
 
   /** Forgets every fetched range and event, then loads the visible range again */
   const reload = React.useCallback(() => {
@@ -145,6 +156,7 @@ export function RangeLoadingDemo() {
 
 /** Title, today, previous and next, and the view switcher below them */
 function CalendarHeader() {
+  const { t } = useCalendarI18n();
   const { view, monthName, year, goToToday, goToPrev, goToNext, switchView } =
     useCalendar();
 
@@ -154,16 +166,21 @@ function CalendarHeader() {
           title in the half of the example the calendar gets */}
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {monthName} {year}
+          {t("{month} {year}", { month: monthName, year })}
         </h2>
         <Button variant="secondary" size="sm" onClick={goToToday}>
-          Today
+          {t("Today")}
         </Button>
         <div className="flex items-center">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Previous ${view}`}
+            aria-label={t("Previous {view}", {
+              view: t(
+                VIEW_OPTIONS.find((option) => option.value === view)?.label ??
+                  view,
+              ),
+            })}
             onClick={goToPrev}
           >
             <ChevronLeftIcon />
@@ -171,7 +188,12 @@ function CalendarHeader() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Next ${view}`}
+            aria-label={t("Next {view}", {
+              view: t(
+                VIEW_OPTIONS.find((option) => option.value === view)?.label ??
+                  view,
+              ),
+            })}
             onClick={goToNext}
           >
             <ChevronRightIcon />
@@ -180,7 +202,7 @@ function CalendarHeader() {
       </div>
       <div
         role="group"
-        aria-label="View"
+        aria-label={t("View")}
         className="flex items-center rounded-md bg-muted p-0.5"
       >
         {VIEW_OPTIONS.map((option) => (
@@ -195,7 +217,7 @@ function CalendarHeader() {
                 "bg-background text-foreground shadow-xs dark:bg-input",
             )}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
@@ -229,6 +251,7 @@ interface RangeLogProps {
 
 /** Every range the calendar reported, and whether it came from the server or the cache */
 function RangeLog({ entries, onReload }: RangeLogProps) {
+  const { t, locale, language } = useCalendarI18n();
   return (
     <aside className="flex h-44 shrink-0 flex-col border-t @2xl:h-auto @2xl:w-60 @2xl:border-t-0 @2xl:border-l">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
@@ -237,20 +260,23 @@ function RangeLog({ entries, onReload }: RangeLogProps) {
             onVisibleRangeChange
           </h3>
           <p className="text-[11px] text-muted-foreground">
-            Newest first, end exclusive
+            {t("Newest first, end exclusive")}
           </p>
         </div>
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={onReload}
-          aria-label="Clear the cache and reload"
-          title="Clear the cache and reload"
+          aria-label={t("Clear the cache and reload")}
+          title={t("Clear the cache and reload")}
         >
           <RotateCwIcon />
         </Button>
       </div>
-      <ul aria-label="Visible ranges" className="flex-1 overflow-y-auto p-1">
+      <ul
+        aria-label={t("Visible ranges")}
+        className="flex-1 overflow-y-auto p-1"
+      >
         {entries.map((entry) => (
           <li
             key={entry.id}
@@ -261,12 +287,27 @@ function RangeLog({ entries, onReload }: RangeLogProps) {
             className="rounded-sm px-2 py-1.5"
           >
             <span className="block text-xs font-medium tabular-nums">
-              {format(entry.range.start, "EEE, MMM d")} →{" "}
-              {format(entry.range.end, "EEE, MMM d")}
+              {format(
+                entry.range.start,
+                language === "zh-CN" ? "M月d日 EEE" : "EEE, MMM d",
+                { locale },
+              )}{" "}
+              →{" "}
+              {format(
+                entry.range.end,
+                language === "zh-CN" ? "M月d日 EEE" : "EEE, MMM d",
+                { locale },
+              )}
             </span>
             <span className="block text-[11px] text-muted-foreground tabular-nums">
-              {differenceInCalendarDays(entry.range.end, entry.range.start)}{" "}
-              days · {describeStatus(entry)}
+              {t("{count} days", {
+                count: differenceInCalendarDays(
+                  entry.range.end,
+                  entry.range.start,
+                ),
+              })}
+              {" · "}
+              {describeStatus(entry, t)}
             </span>
           </li>
         ))}
@@ -276,10 +317,13 @@ function RangeLog({ entries, onReload }: RangeLogProps) {
 }
 
 /** "Loading…", "12 events" or "From cache" */
-function describeStatus(entry: RangeLogEntry): string {
-  if (entry.status === "loading") return "Loading…";
-  if (entry.status === "cached") return "From cache";
-  return `${entry.count} events`;
+function describeStatus(
+  entry: RangeLogEntry,
+  t: ReturnType<typeof useCalendarI18n>["t"],
+): string {
+  if (entry.status === "loading") return t("Loading…");
+  if (entry.status === "cached") return t("From cache");
+  return t("{count} events", { count: entry.count ?? 0 });
 }
 
 /** Pretend API: answers after SERVER_DELAY_MS with the events in `range` */

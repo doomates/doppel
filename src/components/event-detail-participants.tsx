@@ -162,7 +162,10 @@ function matchesContact(contact: EventContact, query: string): boolean {
 }
 
 /** Second line of a room: where it is and how many it seats */
-function describeRoom(room: EventRoom, t: CalendarI18n["t"]): string | undefined {
+function describeRoom(
+  room: EventRoom,
+  t: CalendarI18n["t"],
+): string | undefined {
   const parts = [
     room.location,
     room.capacity ? t("{count} seats", { count: room.capacity }) : undefined,
@@ -335,7 +338,9 @@ function ParticipantRow({
         >
           {participant.name ?? participant.email}
         </span>
-        {role && <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t(role)}</span>}
+        {role && (
+          <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t(role)}</span>
+        )}
       </div>
       <ParticipantActions
         participant={participant}
@@ -680,7 +685,9 @@ export function EventDetailParticipants<
       {listOpen && (
         <EventDetailSuggestions
           id={listId}
-          label={t(showRooms ? "Rooms and resources" : "Suggested participants")}
+          label={t(
+            showRooms ? "Rooms and resources" : "Suggested participants",
+          )}
           anchorRef={boxRef}
           width={SUGGESTIONS_WIDTH}
           footer={

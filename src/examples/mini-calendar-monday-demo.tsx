@@ -1,11 +1,13 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { format } from "date-fns";
 
 import { MiniCalendar } from "@/components/mini-calendar";
 
 export function MiniCalendarMondayDemo() {
+  const { t, locale, language } = useCalendarI18n();
   // The picked day. `null` until the first pick, so the server and the
   // browser render the same markup
   const [picked, setPicked] = React.useState<Date | null>(null);
@@ -23,7 +25,13 @@ export function MiniCalendarMondayDemo() {
         />
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {picked ? format(picked, "EEEE, MMMM d") : "Pick a day"}
+        {picked
+          ? format(
+              picked,
+              language === "zh-CN" ? "M月d日 EEEE" : "EEEE, MMMM d",
+              { locale },
+            )
+          : t("Pick a day")}
       </p>
     </div>
   );

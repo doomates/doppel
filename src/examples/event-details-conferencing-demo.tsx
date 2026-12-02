@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -46,7 +48,11 @@ const INITIAL_EVENT: DetailedCalendarEvent = {
 };
 
 export function EventDetailsConferencingDemo() {
-  const [event, setEvent] = React.useState(INITIAL_EVENT);
+  const { t } = useCalendarI18n();
+  const [event, setEvent] = React.useState(() => ({
+    ...INITIAL_EVENT,
+    title: t(INITIAL_EVENT.title),
+  }));
 
   return (
     // Without `conferenceProviders` the Conferencing row is hidden

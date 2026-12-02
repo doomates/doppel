@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { startOfWeek } from "date-fns";
 import {
@@ -26,8 +28,9 @@ const EXPORT_FILE_NAME = "calendar.ics";
 const IMPORT_HINT = "Drop an .ics file on the calendar, or use Import.";
 
 export function IcsDemo() {
+  const { locale } = useCalendarI18n();
   const [events, setEvents] = React.useState<DetailedCalendarEvent[]>(() =>
-    createSampleEvents(new Date()),
+    createSampleEvents(new Date(), undefined, locale),
   );
 
   // Imported events replace the ones with the same id (importing a file
@@ -56,6 +59,7 @@ interface IcsCalendarProps {
 }
 
 function IcsCalendar({ events, onImport }: IcsCalendarProps) {
+  const { t } = useCalendarI18n();
   const {
     monthName,
     year,
@@ -66,13 +70,16 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
     goToDate,
   } = useCalendar();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [status, setStatus] = React.useState(IMPORT_HINT);
+  const [status, setStatus] = React.useState<{
+    file: string;
+    count: number;
+  } | null>(null);
   const [isDraggingFile, setIsDraggingFile] = React.useState(false);
 
   const importFile = async (file: File) => {
     const imported = parseIcs(await file.text());
     if (imported.length === 0) {
-      setStatus(`No events found in ${file.name}.`);
+      setStatus({ file: file.name, count: 0 });
       return;
     }
 
@@ -83,8 +90,7 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
       event.start < first.start ? event : first,
     );
     goToDate(startOfWeek(earliest.start, { weekStartsOn }));
-    const noun = imported.length === 1 ? "event" : "events";
-    setStatus(`Imported ${imported.length} ${noun} from ${file.name}.`);
+    setStatus({ file: file.name, count: imported.length });
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,16 +111,16 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
-          {monthName} {year}
+          {t("{month} {year}", { month: monthName, year })}
         </h2>
         <Button variant="secondary" size="sm" onClick={goToToday}>
-          Today
+          {t("Today")}
         </Button>
         <div className="flex items-center">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Previous week"
+            aria-label={t("Previous week")}
             onClick={goToPrev}
           >
             <ChevronLeftIcon />
@@ -122,7 +128,7 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Next week"
+            aria-label={t("Next week")}
             onClick={goToNext}
           >
             <ChevronRightIcon />
@@ -134,17 +140,17 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
           onClick={() => fileInputRef.current?.click()}
         >
           <UploadIcon />
-          Import .ics
+          {t("Import .ics")}
         </Button>
         <Button variant="outline" size="sm" onClick={() => downloadIcs(events)}>
           <DownloadIcon />
-          Export .ics
+          {t("Export .ics")}
         </Button>
         <input
           ref={fileInputRef}
           type="file"
           accept={ICS_FILE_TYPES}
-          aria-label="Import .ics file"
+          aria-label={t("Import .ics file")}
           className="hidden"
           onChange={handleFileChange}
         />
@@ -153,7 +159,16 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
         role="status"
         className="truncate border-b px-3 py-1.5 text-xs text-muted-foreground"
       >
-        {status}
+        {status === null
+          ? t(IMPORT_HINT)
+          : status.count === 0
+            ? t("No events found in {file}.", { file: status.file })
+            : t(
+                status.count === 1
+                  ? "Imported {count} event from {file}."
+                  : "Imported {count} events from {file}.",
+                { count: status.count, file: status.file },
+              )}
       </p>
       <div
         className="relative min-h-0 flex-1"
@@ -178,7 +193,7 @@ function IcsCalendar({ events, onImport }: IcsCalendarProps) {
             onDrop={handleDrop}
           >
             <div className="pointer-events-none flex size-full items-center justify-center rounded-lg border-2 border-dashed border-primary/40 text-sm font-medium">
-              Drop the .ics file to import it
+              {t("Drop the .ics file to import it")}
             </div>
           </div>
         )}

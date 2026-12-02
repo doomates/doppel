@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -23,8 +25,10 @@ const SHORTCUTS: DetailsSidebarShortcut[] = [
 ];
 
 export function DetailsSidebarActionsDemo() {
-  // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const { locale } = useCalendarI18n();
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={3}>
@@ -42,6 +46,7 @@ export function DetailsSidebarActionsDemo() {
 }
 
 function Layout() {
+  const { t } = useCalendarI18n();
   const { isMobile, open } = useSidebar();
   // The panel's actions, for your own buttons, commands and keys
   const panelActions = React.useRef<DetailsSidebarActions>(null);
@@ -54,16 +59,16 @@ function Layout() {
             variant="outline"
             size="sm"
             // Opens the panel on event search, with "review" typed in
-            onClick={() => panelActions.current?.searchEvents("review")}
+            onClick={() => panelActions.current?.searchEvents(t("review"))}
           >
-            Search &quot;review&quot;
+            {t('Search "{query}"', { query: t("review") })}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => panelActions.current?.showAllShortcuts()}
           >
-            All shortcuts
+            {t("All shortcuts")}
           </Button>
         </div>
         <div className="min-h-0 flex-1">
@@ -73,7 +78,10 @@ function Layout() {
       </div>
       <DetailsSidebar
         overlay={isMobile}
-        shortcuts={SHORTCUTS}
+        shortcuts={SHORTCUTS.map((shortcut) => ({
+          ...shortcut,
+          label: t(shortcut.label),
+        }))}
         actionsRef={panelActions}
         className="h-full"
       />

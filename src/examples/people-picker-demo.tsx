@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -11,10 +13,15 @@ import { DEMO_CONTACTS, generateContactEvents } from "@/lib/mock-events";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function PeoplePickerDemo() {
+  const { locale, t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // Other people's events, by email: the sample data's
-  const [contactEvents] = React.useState(() => generateContactEvents());
+  const [contactEvents] = React.useState(() =>
+    generateContactEvents(undefined, locale),
+  );
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<PeoplePickerMode>("meet-with");
 
@@ -38,14 +45,14 @@ export function PeoplePickerDemo() {
             size="sm"
             onClick={() => openPicker("meet-with")}
           >
-            Meet with...
+            {t("Meet with...")}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => openPicker("teammate")}
           >
-            Show teammate calendar...
+            {t("Show teammate calendar...")}
           </Button>
         </div>
         <div className="min-h-0 flex-1">

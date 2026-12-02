@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { format } from "date-fns";
 import { XIcon } from "lucide-react";
@@ -42,8 +44,11 @@ const SWATCH_CLASS: Record<EventColor, string> = {
 };
 
 export function CustomEventDetailsDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider
@@ -72,6 +77,7 @@ function EventDetails({
   close,
   isNew,
 }: EventDetailsRenderProps<DetailedCalendarEvent>) {
+  const { t, language } = useCalendarI18n();
   // `editEvent` changes events the way the built-in details do: a date of
   // a repeating event waits until it is left, then asks once
   const { editEvent } = useCalendar<DetailedCalendarEvent>();
@@ -82,7 +88,7 @@ function EventDetails({
     <div className="flex flex-col gap-3 p-3">
       <div className="flex items-center gap-2">
         <input
-          aria-label="Title"
+          aria-label={t("Title")}
           value={event.title}
           // A new event opens with its title ready to type
           autoFocus={isNew}
@@ -93,7 +99,7 @@ function EventDetails({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Close"
+          aria-label={t("Close")}
           className="size-7"
           onClick={close}
         >
@@ -102,12 +108,18 @@ function EventDetails({
       </div>
       <p className="px-1 text-xs text-muted-foreground tabular-nums">
         {event.isAllDay
-          ? `${format(event.start, "EEEE, MMM d", { locale })} · All day`
-          : `${format(event.start, `EEEE, MMM d · ${timeFormat}`, { locale })} – ${format(event.end, timeFormat, { locale })}`}
+          ? t("{date} · All day", {
+              date: format(
+                event.start,
+                language === "zh-CN" ? "M月d日 EEEE" : "EEEE, MMM d",
+                { locale },
+              ),
+            })
+          : `${format(event.start, `${language === "zh-CN" ? "M月d日 EEEE" : "EEEE, MMM d"} · ${timeFormat}`, { locale })} – ${format(event.end, timeFormat, { locale })}`}
       </p>
       <div
         role="radiogroup"
-        aria-label="Color"
+        aria-label={t("Color")}
         className="flex items-center gap-1.5 px-1"
       >
         {COLORS.map((color) => (
@@ -116,7 +128,7 @@ function EventDetails({
             type="button"
             role="radio"
             aria-checked={(event.color ?? "blue") === color}
-            aria-label={color}
+            aria-label={t(color)}
             onClick={() => editEvent({ ...event, color })}
             className={cn(
               "size-5 rounded-full ring-offset-2 ring-offset-popover transition-[box-shadow,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] motion-reduce:active:scale-100",

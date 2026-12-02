@@ -1,7 +1,9 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
-import { format, isSameDay } from "date-fns";
+import { format, isSameDay, type Locale } from "date-fns";
 
 import { cn } from "@/lib/utils";
 import { CalendarProvider, useCalendar } from "@/components/calendar-provider";
@@ -25,10 +27,11 @@ const SWATCH_CLASS: Record<EventColor, string> = {
 };
 
 export function ControlledEventsDemo() {
+  const { locale } = useCalendarI18n();
   // Your app owns the events: the calendar reports every change through
   // `onEventsChange` and draws whatever `events` holds
   const [events, setEvents] = React.useState<DetailedCalendarEvent[]>(() =>
-    createSampleEvents(new Date()),
+    createSampleEvents(new Date(), undefined, locale),
   );
 
   return (
@@ -41,7 +44,9 @@ export function ControlledEventsDemo() {
           </div>
           <EventList
             events={events}
-            onReset={() => setEvents(createSampleEvents(new Date()))}
+            onReset={() =>
+              setEvents(createSampleEvents(new Date(), undefined, locale))
+            }
           />
         </div>
       </div>
@@ -56,6 +61,7 @@ interface EventListProps {
 
 /** The app's copy of the events, updated live as you drag, resize or create */
 function EventList({ events, onReset }: EventListProps) {
+  const { t, locale } = useCalendarI18n();
   const { selectedEventId, selectEvent } = useCalendar();
   const sortedEvents = React.useMemo(
     () => [...events].sort((a, b) => a.start.getTime() - b.start.getTime()),
@@ -66,13 +72,13 @@ function EventList({ events, onReset }: EventListProps) {
     <aside className="flex h-40 shrink-0 flex-col border-t @2xl:h-auto @2xl:w-56 @2xl:border-t-0 @2xl:border-l">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h3 className="text-xs font-medium">
-          Events{" "}
+          {t("Events")}{" "}
           <span className="text-muted-foreground tabular-nums">
             ({events.length})
           </span>
         </h3>
         <Button variant="ghost" size="sm" className="h-7" onClick={onReset}>
-          Reset
+          {t("Reset")}
         </Button>
       </div>
       <ul className="flex-1 overflow-y-auto p-1">
@@ -98,7 +104,7 @@ function EventList({ events, onReset }: EventListProps) {
                   {event.title}
                 </span>
                 <span className="block text-[11px] text-muted-foreground tabular-nums">
-                  {formatEventTime(event)}
+                  {formatEventTime(event, locale, t)}
                 </span>
               </span>
             </button>
@@ -110,16 +116,20 @@ function EventList({ events, onReset }: EventListProps) {
 }
 
 /** "Mon 9:00 AM – 9:30 AM", "Fri 4:00 PM – Sat 1:00 PM" or "Wed – Thu, all day" */
-function formatEventTime(event: DetailedCalendarEvent): string {
+function formatEventTime(
+  event: DetailedCalendarEvent,
+  locale: Locale,
+  t: ReturnType<typeof useCalendarI18n>["t"],
+): string {
   if (event.isAllDay) {
-    const startDay = format(event.start, "EEE");
-    const endDay = format(event.end, "EEE");
+    const startDay = format(event.start, "EEE", { locale });
+    const endDay = format(event.end, "EEE", { locale });
     if (startDay === endDay) {
-      return `${startDay}, all day`;
+      return t("{date}, all day", { date: startDay });
     }
-    return `${startDay} – ${endDay}, all day`;
+    return t("{start} – {end}, all day", { start: startDay, end: endDay });
   }
 
   const endFormat = isSameDay(event.start, event.end) ? "p" : "EEE p";
-  return `${format(event.start, "EEE p")} – ${format(event.end, endFormat)}`;
+  return `${format(event.start, "EEE p", { locale })} – ${format(event.end, endFormat, { locale })}`;
 }

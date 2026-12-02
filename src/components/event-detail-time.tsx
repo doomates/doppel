@@ -105,7 +105,12 @@ export function EventDetailTime<
 
   const getEndOptions = React.useCallback(
     () =>
-      getEndTimeOptions(new Date(startMs), new Date(endMs), formatTimeValue, locale),
+      getEndTimeOptions(
+        new Date(startMs),
+        new Date(endMs),
+        formatTimeValue,
+        locale,
+      ),
     [startMs, endMs, formatTimeValue, locale],
   );
 

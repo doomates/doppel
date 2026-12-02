@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { PanelRightIcon } from "lucide-react";
 
@@ -14,8 +16,11 @@ import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function DetailsSidebarDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={3}>
@@ -33,6 +38,7 @@ export function DetailsSidebarDemo() {
 }
 
 function CalendarWithDetails() {
+  const { t } = useCalendarI18n();
   // Phones get the panel as an overlay; the open state is the SidebarProvider's
   const { isMobile, open, openMobile, setOpenMobile, toggleSidebar } =
     useSidebar();
@@ -54,7 +60,7 @@ function CalendarWithDetails() {
               onClick={toggleSidebar}
             >
               <PanelRightIcon />
-              <span className="sr-only">Open context panel</span>
+              <span className="sr-only">{t("Open context panel")}</span>
             </Button>
           )}
         </header>

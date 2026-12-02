@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { PanelLeftIcon } from "lucide-react";
 
@@ -12,10 +14,15 @@ import { DEMO_CONTACTS, generateContactEvents } from "@/lib/mock-events";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function CalendarSidebarMeetWithDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // Other people's events, by email: the sample data's
-  const [contactEvents] = React.useState(() => generateContactEvents());
+  const [contactEvents] = React.useState(() =>
+    generateContactEvents(undefined, locale),
+  );
 
   return (
     <CalendarProvider
@@ -36,6 +43,7 @@ export function CalendarSidebarMeetWithDemo() {
 }
 
 function Layout() {
+  const { t } = useCalendarI18n();
   // Phones get the sidebar as a sheet, closed until its button opens it
   const { isMobile } = useSidebar();
   const [overlayOpen, setOverlayOpen] = React.useState(false);
@@ -57,7 +65,7 @@ function Layout() {
             onClick={() => setOverlayOpen(true)}
           >
             <PanelLeftIcon />
-            <span className="sr-only">Open calendar sidebar</span>
+            <span className="sr-only">{t("Open calendar sidebar")}</span>
           </Button>
         )}
         <div className="min-h-0 flex-1">

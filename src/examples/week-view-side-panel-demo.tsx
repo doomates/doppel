@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { format } from "date-fns";
 
@@ -10,8 +12,11 @@ import type { DetailedCalendarEvent } from "@/components/calendar-types";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function WeekViewSidePanelDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={4}>
@@ -31,13 +36,14 @@ export function WeekViewSidePanelDemo() {
 
 /** The selected event, read from the provider */
 function SidePanel() {
+  const { t, locale, language } = useCalendarI18n();
   const { selectedEvent, editEvent, deleteEvent, clearSelection } =
     useCalendar<DetailedCalendarEvent>();
 
   if (!selectedEvent) {
     return (
       <aside className="h-40 shrink-0 border-t p-4 text-sm text-muted-foreground @lg:h-auto @lg:w-56 @lg:border-t-0 @lg:border-l">
-        Click an event to see it here.
+        {t("Click an event to see it here.")}
       </aside>
     );
   }
@@ -45,8 +51,8 @@ function SidePanel() {
   return (
     <aside className="flex h-40 shrink-0 flex-col gap-3 border-t p-4 text-sm @lg:h-auto @lg:w-56 @lg:border-t-0 @lg:border-l">
       <input
-        aria-label="Title"
-        placeholder="Title"
+        aria-label={t("Title")}
+        placeholder={t("Title")}
         value={selectedEvent.title}
         // A new event is a draft until its first edit: typing a title saves it
         onChange={(e) => editEvent({ ...selectedEvent, title: e.target.value })}
@@ -54,8 +60,14 @@ function SidePanel() {
       />
       <p className="text-xs text-muted-foreground tabular-nums">
         {selectedEvent.isAllDay
-          ? `${format(selectedEvent.start, "EEE, MMM d")}, all day`
-          : `${format(selectedEvent.start, "EEE, MMM d, p")} – ${format(selectedEvent.end, "p")}`}
+          ? t("{date}, all day", {
+              date: format(
+                selectedEvent.start,
+                language === "zh-CN" ? "M月d日 EEE" : "EEE, MMM d",
+                { locale },
+              ),
+            })
+          : `${format(selectedEvent.start, language === "zh-CN" ? "M月d日 EEE p" : "EEE, MMM d, p", { locale })} – ${format(selectedEvent.end, "p", { locale })}`}
       </p>
       {selectedEvent.location && (
         <p className="text-xs">{selectedEvent.location}</p>
@@ -66,10 +78,10 @@ function SidePanel() {
           size="sm"
           onClick={() => deleteEvent(selectedEvent.id)}
         >
-          Delete
+          {t("Delete")}
         </Button>
         <Button variant="ghost" size="sm" onClick={clearSelection}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </aside>

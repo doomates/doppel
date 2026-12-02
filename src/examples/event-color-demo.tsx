@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { Calendar } from "@/components/calendar";
@@ -55,9 +57,10 @@ const RECOLORED: Partial<Record<EventColor, EventColor>> = {
 };
 
 export function EventColorDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
   const [initialEvents] = React.useState<DetailedCalendarEvent[]>(() =>
-    createSampleEvents(new Date()).map((event) => ({
+    createSampleEvents(new Date(), undefined, locale).map((event) => ({
       ...event,
       color: (event.color && RECOLORED[event.color]) ?? event.color,
     })),

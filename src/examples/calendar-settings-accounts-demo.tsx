@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -28,6 +30,7 @@ const TEAM_CALENDAR: CalendarInfo = {
 };
 
 export function CalendarSettingsAccountsDemo() {
+  const { t } = useCalendarI18n();
   const [open, setOpen] = React.useState(false);
   const [calendars, setCalendars] = React.useState(CALENDARS);
   const [hiddenCalendarIds, setHiddenCalendarIds] = React.useState<string[]>(
@@ -37,13 +40,21 @@ export function CalendarSettingsAccountsDemo() {
 
   return (
     // The accounts are the provider's calendars, grouped by their email
-    <CalendarProvider calendars={calendars}>
+    <CalendarProvider
+      calendars={calendars.map((calendar) => ({
+        ...calendar,
+        name: t(calendar.name),
+      }))}
+    >
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <Button variant="outline" onClick={() => setOpen(true)}>
-          Manage calendar accounts
+          {t("Manage calendar accounts")}
         </Button>
         <p className="text-sm text-muted-foreground tabular-nums">
-          {calendars.length} calendars, {hiddenCalendarIds.length} hidden
+          {t("{calendars} calendars, {hidden} hidden", {
+            calendars: calendars.length,
+            hidden: hiddenCalendarIds.length,
+          })}
         </p>
       </div>
       <CalendarSettingsDialog

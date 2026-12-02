@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addMonths, format } from "date-fns";
 
@@ -13,8 +15,11 @@ import { createSampleEvents } from "@/lib/sample-events";
 const VIEWS: ViewType[] = ["day", "week", "month", "agenda"];
 
 export function CalendarButtonsDemo() {
+  const { locale } = useCalendarI18n();
   // The calendar reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <div className="flex h-[600px] flex-col">
@@ -34,20 +39,21 @@ export function CalendarButtonsDemo() {
 
 /** Buttons of your own: `useCalendar()` reads the calendar and moves it */
 function QuickJump() {
+  const { t, locale, language } = useCalendarI18n();
   const { view, currentDate, switchView, goToToday, navigateToDate } =
     useCalendar();
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t p-2">
       <Button variant="outline" size="sm" onClick={goToToday}>
-        Today
+        {t("Today")}
       </Button>
       <Button
         variant="outline"
         size="sm"
         onClick={() => navigateToDate(addMonths(currentDate, 1))}
       >
-        A month ahead
+        {t("A month ahead")}
       </Button>
       {VIEWS.map((option) => (
         <Button
@@ -57,11 +63,16 @@ function QuickJump() {
           className="capitalize"
           onClick={() => switchView(option)}
         >
-          {option}
+          {t(option.charAt(0).toUpperCase() + option.slice(1))}
         </Button>
       ))}
       <p className="ml-auto text-xs text-muted-foreground tabular-nums">
-        From {format(currentDate, "MMM d, yyyy")}
+        {t("From")}{" "}
+        {format(
+          currentDate,
+          language === "zh-CN" ? "yyyy年M月d日" : "MMM d, yyyy",
+          { locale },
+        )}
       </p>
     </div>
   );

@@ -476,7 +476,9 @@ export function EventDetailPanel<
               <Check className="size-3.5" />
               <span className="flex-1">{t(EVENT_KIND_LABELS[kind])}</span>
               <EventKindHelpIcon
-                tooltip={EVENT_KIND_TOOLTIPS[kind] && t(EVENT_KIND_TOOLTIPS[kind])}
+                tooltip={
+                  EVENT_KIND_TOOLTIPS[kind] && t(EVENT_KIND_TOOLTIPS[kind])
+                }
               />
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-calendar-menu-border" />
@@ -489,7 +491,9 @@ export function EventDetailPanel<
               >
                 <span className="flex-1">{t(EVENT_KIND_LABELS[other])}</span>
                 <EventKindHelpIcon
-                  tooltip={EVENT_KIND_TOOLTIPS[other] && t(EVENT_KIND_TOOLTIPS[other])}
+                  tooltip={
+                    EVENT_KIND_TOOLTIPS[other] && t(EVENT_KIND_TOOLTIPS[other])
+                  }
                 />
               </DropdownMenuItem>
             ))}

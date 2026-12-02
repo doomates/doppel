@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { cn } from "@/lib/utils";
 import { CalendarList } from "@/components/calendar-list";
 import { CalendarProvider } from "@/components/calendar-provider";
@@ -33,10 +34,16 @@ const CALENDARS: CalendarInfo[] = [
 ];
 
 export function CalendarListProviderDemo() {
+  const { t } = useCalendarI18n();
   return (
     // The list shows the provider's calendars, the same ones the event
     // details' calendar picker offers
-    <CalendarProvider calendars={CALENDARS}>
+    <CalendarProvider
+      calendars={CALENDARS.map((calendar) => ({
+        ...calendar,
+        name: t(calendar.name),
+      }))}
+    >
       {/* The list is built from shadcn/ui sidebar parts, which need a SidebarProvider */}
       <SidebarProvider className="h-full min-h-0 items-center justify-center">
         <div

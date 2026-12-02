@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addDays, startOfDay } from "date-fns";
 
@@ -56,8 +58,11 @@ function createTodayEvents(): CalendarEvent[] {
 }
 
 export function DayViewAllDayDemo() {
+  const { t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(createTodayEvents);
+  const [initialEvents] = React.useState(() =>
+    createTodayEvents().map((event) => ({ ...event, title: t(event.title) })),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents}>

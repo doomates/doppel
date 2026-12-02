@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { XIcon } from "lucide-react";
 
@@ -12,10 +14,15 @@ import { DEMO_CONTACTS, generateContactEvents } from "@/lib/mock-events";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function PeoplePickerListDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
   // Other people's events, by email: the sample data's
-  const [contactEvents] = React.useState(() => generateContactEvents());
+  const [contactEvents] = React.useState(() =>
+    generateContactEvents(undefined, locale),
+  );
 
   return (
     <CalendarProvider
@@ -38,6 +45,7 @@ export function PeoplePickerListDemo() {
 
 /** Who the meeting is with, each removable: your own list, without a sidebar */
 function MeetingBar() {
+  const { t } = useCalendarI18n();
   const [open, setOpen] = React.useState(false);
   // The people are provider state, so the picker and this list stay in sync
   const { meetWith, contacts, removeMeetWith } = useCalendarPeople();
@@ -45,7 +53,7 @@ function MeetingBar() {
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 overflow-x-auto border-b px-3">
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Meet with...
+        {t("Meet with...")}
       </Button>
       {meetWith.map((email) => (
         <Button
@@ -56,7 +64,7 @@ function MeetingBar() {
         >
           {contacts.find((contact) => contact.email === email)?.name ?? email}
           <XIcon />
-          <span className="sr-only">Stop meeting with them</span>
+          <span className="sr-only">{t("Stop meeting with them")}</span>
         </Button>
       ))}
       {/* The people already in the meeting are left out of its list */}

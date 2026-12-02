@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { ZoomInIcon, ZoomOutIcon } from "lucide-react";
 
@@ -9,8 +11,11 @@ import { Button } from "@/components/ui/button";
 import { createSampleEvents } from "@/lib/sample-events";
 
 export function TimeGridZoomDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(() => createSampleEvents(new Date()));
+  const [initialEvents] = React.useState(() =>
+    createSampleEvents(new Date(), undefined, locale),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents} defaultNumberOfDays={5}>
@@ -26,6 +31,7 @@ export function TimeGridZoomDemo() {
 
 /** The hour size lives in the provider, so any control can change it */
 function ZoomControls() {
+  const { t } = useCalendarI18n();
   // `hourHeight` is `null` while the hours fill the grid, the default
   const { hourHeight, zoomHoursIn, zoomHoursOut, resetHourHeight } =
     useCalendar();
@@ -34,8 +40,8 @@ function ZoomControls() {
     <div className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
       <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground tabular-nums">
         {hourHeight === null
-          ? "Hours fill the grid"
-          : `${hourHeight}px an hour`}
+          ? t("Hours fill the grid")
+          : t("{size}px an hour", { size: hourHeight })}
       </p>
       <Button
         variant="ghost"
@@ -44,7 +50,7 @@ function ZoomControls() {
         onClick={zoomHoursOut}
       >
         <ZoomOutIcon />
-        <span className="sr-only">Zoom hours out</span>
+        <span className="sr-only">{t("Zoom hours out")}</span>
       </Button>
       <Button
         variant="ghost"
@@ -53,7 +59,7 @@ function ZoomControls() {
         onClick={zoomHoursIn}
       >
         <ZoomInIcon />
-        <span className="sr-only">Zoom hours in</span>
+        <span className="sr-only">{t("Zoom hours in")}</span>
       </Button>
       <Button
         variant="outline"
@@ -61,7 +67,7 @@ function ZoomControls() {
         disabled={hourHeight === null}
         onClick={resetHourHeight}
       >
-        Reset
+        {t("Reset")}
       </Button>
     </div>
   );

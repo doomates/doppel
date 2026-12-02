@@ -254,7 +254,7 @@ function ZoneText({ text, query }: { text: string; query: string | null }) {
 export function EventDetailTimezone<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange, clock }: EventDetailTimezoneProps<TEvent>) {
-  const { t } = useCalendarI18n();
+  const { t, locale } = useCalendarI18n();
   const listId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -321,8 +321,8 @@ export function EventDetailTimezone<
   // Every zone, listed once per edit: typing searches this list
   const startTime = start.getTime();
   const options = React.useMemo(
-    () => (editing ? getTimeZoneOptions(new Date(startTime)) : []),
-    [editing, startTime],
+    () => (editing ? getTimeZoneOptions(new Date(startTime), locale) : []),
+    [editing, startTime, locale],
   );
 
   const sections = React.useMemo<TimeZoneSection[]>(() => {
@@ -333,7 +333,7 @@ export function EventDetailTimezone<
     const byId = new Map(options.map((option) => [option.id, option]));
     const pick = (ids: string[]) =>
       ids.flatMap((id) => {
-        const option = byId.get(id) ?? getTimeZoneOption(start, id);
+        const option = byId.get(id) ?? getTimeZoneOption(start, id, locale);
         return option ? [option] : [];
       });
     const groups: TimeZoneSection[] = [
@@ -342,7 +342,7 @@ export function EventDetailTimezone<
       { key: "all", options },
     ];
     return groups.filter((group) => group.options.length > 0);
-  }, [listOpen, query, options, recent, start]);
+  }, [listOpen, query, options, recent, start, locale]);
 
   const itemValues = React.useMemo(
     () =>
@@ -353,8 +353,8 @@ export function EventDetailTimezone<
   );
 
   const cityOf = React.useCallback(
-    (zone: string) => getTimeZoneRowLabel(start, zone).city,
-    [start],
+    (zone: string) => getTimeZoneRowLabel(start, zone, locale).city,
+    [start, locale],
   );
 
   // Keep the highlighted item in view after the keyboard moved it or the
@@ -499,7 +499,11 @@ export function EventDetailTimezone<
 
   // On the calendar's clock, the row names the calendar's zone, read only
   if (clock?.showing === "calendar") {
-    const calendarLabel = getTimeZoneRowLabel(start, clock.calendarTimeZone);
+    const calendarLabel = getTimeZoneRowLabel(
+      start,
+      clock.calendarTimeZone,
+      locale,
+    );
     return (
       <EventDetailSection name="timezone">
         <div
@@ -523,7 +527,7 @@ export function EventDetailTimezone<
     );
   }
 
-  const label = getTimeZoneRowLabel(start, timeZone);
+  const label = getTimeZoneRowLabel(start, timeZone, locale);
   // Inside a modal sheet (the panel on phones), which dismisses on presses
   // outside its own DOM; the body anywhere else
   const portalContainer = listOpen

@@ -119,6 +119,7 @@ function ColorSwatchItem({
   onPick,
   onPreview,
 }: ColorSwatchItemProps) {
+  const { t } = useCalendarI18n();
   const [rect, setRect] = React.useState<DOMRect | null>(null);
 
   const show = React.useCallback(
@@ -136,7 +137,7 @@ function ColorSwatchItem({
 
   return (
     <DropdownMenuItem
-      aria-label={getEventColorName(color)}
+      aria-label={t(getEventColorName(color))}
       aria-checked={checked}
       role="menuitemradio"
       data-color={color}
@@ -161,7 +162,7 @@ function ColorSwatchItem({
         />
       )}
       <EventDetailTooltip rect={rect}>
-        {getEventColorName(color)}
+        {t(getEventColorName(color))}
       </EventDetailTooltip>
     </DropdownMenuItem>
   );
@@ -209,7 +210,7 @@ export function EventDetailCalendar<
         )
       : eventColor);
   const name =
-    calendar?.name ?? event.calendarEmail ?? event.calendarId ?? "Calendar";
+    calendar?.name ?? event.calendarEmail ?? event.calendarId ?? t("Calendar");
   const shownName = previewCalendar?.name ?? name;
 
   const handleOpenChange = React.useCallback((next: boolean) => {
@@ -273,7 +274,7 @@ export function EventDetailCalendar<
             <button
               ref={triggerRef}
               type="button"
-              aria-label={`Calendar: ${name}`}
+              aria-label={t("Calendar: {name}", { name })}
               // Base UI moves focus into the menu after it opens: an Escape
               // before that reaches the trigger
               onKeyDown={open ? stopEscapePropagation : undefined}

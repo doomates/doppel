@@ -1,5 +1,8 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+import type { Locale } from "date-fns";
+
 import * as React from "react";
 
 import { CalendarApp } from "@/components/calendar-app";
@@ -27,14 +30,16 @@ const CONTACTS: EventContact[] = [
 ];
 
 /** Stands in for your API: this week's sample events, on the two calendars */
-function loadEvents(): DetailedCalendarEvent[] {
-  return createSampleEvents(new Date()).map((event, index) => ({
-    ...event,
-    // Without a color of its own, an event takes its calendar's
-    color: undefined,
-    calendarId: index % 4 === 0 ? "launches" : "team",
-    calendarEmail: TEAM_ACCOUNT,
-  }));
+function loadEvents(locale: Locale): DetailedCalendarEvent[] {
+  return createSampleEvents(new Date(), undefined, locale).map(
+    (event, index) => ({
+      ...event,
+      // Without a color of its own, an event takes its calendar's
+      color: undefined,
+      calendarId: index % 4 === 0 ? "launches" : "team",
+      calendarEmail: TEAM_ACCOUNT,
+    }),
+  );
 }
 
 /** New events go on the Team calendar, untitled until they are named */
@@ -49,15 +54,19 @@ function createEvent(range: NewEventRange): DetailedCalendarEvent {
 }
 
 export function CalendarAppDataDemo() {
+  const { locale, t } = useCalendarI18n();
   // Your app owns the events: the app reports every change as the next list
-  const [events, setEvents] = React.useState(loadEvents);
+  const [events, setEvents] = React.useState(() => loadEvents(locale));
 
   return (
     // The app fills the viewport, so give it a page of its own
     <CalendarApp
       events={events}
       onEventsChange={setEvents}
-      calendars={CALENDARS}
+      calendars={CALENDARS.map((calendar) => ({
+        ...calendar,
+        name: t(calendar.name),
+      }))}
       contacts={CONTACTS}
       createEvent={createEvent}
     />

@@ -1,7 +1,9 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
-import { format } from "date-fns";
+import { format, type Locale } from "date-fns";
 
 import { useToday } from "@/hooks/use-now";
 import { Calendar } from "@/components/calendar";
@@ -78,9 +80,12 @@ function createOfficeEvents(): DetailedCalendarEvent[] {
 }
 
 export function TimeZoneDemo() {
+  const { t } = useCalendarI18n();
   // Your app keeps instants. The calendar draws them on Tokyo's clock and
   // reports every change as instants again.
-  const [events, setEvents] = React.useState(createOfficeEvents);
+  const [events, setEvents] = React.useState(() =>
+    createOfficeEvents().map((event) => ({ ...event, title: t(event.title) })),
+  );
 
   return (
     // The list sits beside the calendar when there's room, below it otherwise
@@ -111,6 +116,7 @@ interface YourClockProps {
 
 /** The app's events as it stores them, read on the viewer's own clock */
 function YourClock({ events }: YourClockProps) {
+  const { t, locale } = useCalendarI18n();
   // The server doesn't know your clock: list nothing until hydration ends
   const today = useToday();
   const sortedEvents = React.useMemo(
@@ -122,14 +128,16 @@ function YourClock({ events }: YourClockProps) {
 
   return (
     <aside className="flex h-40 shrink-0 flex-col border-t @2xl:h-auto @2xl:w-56 @2xl:border-t-0 @2xl:border-l">
-      <h3 className="border-b px-3 py-2 text-xs font-medium">Your clock</h3>
+      <h3 className="border-b px-3 py-2 text-xs font-medium">
+        {t("Your clock")}
+      </h3>
       <ul
-        aria-label="Your clock"
+        aria-label={t("Your clock")}
         className="flex-1 overflow-y-auto p-2 text-xs tabular-nums"
       >
         {sortedEvents.map((event) => (
           <li key={event.id} className="py-1">
-            {event.title}, {formatOnYourClock(event)}
+            {event.title}, {formatOnYourClock(event, locale, t)}
           </li>
         ))}
       </ul>
@@ -138,7 +146,14 @@ function YourClock({ events }: YourClockProps) {
 }
 
 /** "Sat 9:00 PM", or "Tue, all day" */
-function formatOnYourClock(event: DetailedCalendarEvent): string {
-  if (event.isAllDay) return `${format(event.start, "EEE")}, all day`;
-  return format(event.start, "EEE p");
+function formatOnYourClock(
+  event: DetailedCalendarEvent,
+  locale: Locale,
+  t: ReturnType<typeof useCalendarI18n>["t"],
+): string {
+  if (event.isAllDay)
+    return t("{date}, all day", {
+      date: format(event.start, "EEE", { locale }),
+    });
+  return format(event.start, "EEE p", { locale });
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
-import { addWeeks } from "date-fns";
+import { addWeeks, type Locale } from "date-fns";
 import { MapPinIcon } from "lucide-react";
 
 import { AgendaView } from "@/components/agenda-view";
@@ -13,18 +15,23 @@ import type {
 import { createSampleEvents } from "@/lib/sample-events";
 
 /** This week's sample events and next week's, so the list runs past today */
-function createTwoWeeks(): DetailedCalendarEvent[] {
+function createTwoWeeks(locale: Locale): DetailedCalendarEvent[] {
   const today = new Date();
-  const nextWeek = createSampleEvents(addWeeks(today, 1)).map((event) => ({
+  const nextWeek = createSampleEvents(
+    addWeeks(today, 1),
+    undefined,
+    locale,
+  ).map((event) => ({
     ...event,
     id: `${event.id}-next`,
   }));
-  return [...createSampleEvents(today), ...nextWeek];
+  return [...createSampleEvents(today, undefined, locale), ...nextWeek];
 }
 
 export function AgendaViewEventContentDemo() {
+  const { locale } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(createTwoWeeks);
+  const [initialEvents] = React.useState(() => createTwoWeeks(locale));
 
   return (
     <CalendarProvider
@@ -39,17 +46,22 @@ export function AgendaViewEventContentDemo() {
 }
 
 /** Draws the inside of each row. The agenda still draws the row and its color bar */
-function renderEventContent({
+function renderEventContent(props: EventContentProps<DetailedCalendarEvent>) {
+  return <AgendaEventContent {...props} />;
+}
+
+function AgendaEventContent({
   event,
   timeLabel,
   isPast,
 }: EventContentProps<DetailedCalendarEvent>) {
+  const { t } = useCalendarI18n();
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 py-0.5 text-sm">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{event.title}</p>
         <p className="text-xs text-muted-foreground tabular-nums">
-          {timeLabel || "All day"}
+          {timeLabel || t("All day")}
         </p>
       </div>
       {event.location && (
@@ -58,7 +70,9 @@ function renderEventContent({
           {event.location}
         </span>
       )}
-      {isPast && <span className="text-xs text-muted-foreground">Done</span>}
+      {isPast && (
+        <span className="text-xs text-muted-foreground">{t("Done")}</span>
+      )}
     </div>
   );
 }

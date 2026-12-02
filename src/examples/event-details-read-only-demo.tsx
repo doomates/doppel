@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import { EventDetailPanel } from "@/components/event-detail-panel";
 import type { DetailedCalendarEvent } from "@/components/calendar-types";
 
@@ -24,12 +26,20 @@ const EVENT: DetailedCalendarEvent = {
 };
 
 export function EventDetailsReadOnlyDemo() {
+  const { t } = useCalendarI18n();
   return (
     <div className="flex h-full items-start justify-center overflow-y-auto bg-muted/40 p-4">
       <div className="w-[320px] shrink-0 overflow-hidden rounded-lg bg-popover shadow-sm ring-1 ring-black/5 dark:shadow-none dark:ring-white/10">
         {/* No `onEventChange`: no field accepts typing, and the menus that
             change the event are disabled */}
-        <EventDetailPanel event={EVENT} />
+        <EventDetailPanel
+          event={{
+            ...EVENT,
+            title: t(EVENT.title),
+            location: t(EVENT.location!),
+            description: t(EVENT.description!),
+          }}
+        />
       </div>
     </div>
   );

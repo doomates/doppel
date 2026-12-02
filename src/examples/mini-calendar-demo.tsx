@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { addDays, format, startOfWeek } from "date-fns";
 
@@ -17,6 +18,7 @@ function getWeekDays(date: Date): Date[] {
 }
 
 export function MiniCalendarDemo() {
+  const { t, locale, language } = useCalendarI18n();
   // Picked day, shown as the week around it. `null` until the first pick,
   // so the server and the browser render the same markup
   const [picked, setPicked] = React.useState<Date | null>(null);
@@ -36,8 +38,14 @@ export function MiniCalendarDemo() {
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
         {picked
-          ? `Week of ${format(visibleDays?.[0] ?? picked, "MMM d")}`
-          : "Pick a day"}
+          ? t("Week of {date}", {
+              date: format(
+                visibleDays?.[0] ?? picked,
+                language === "zh-CN" ? "M月d日" : "MMM d",
+                { locale },
+              ),
+            })
+          : t("Pick a day")}
       </p>
     </div>
   );

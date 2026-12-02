@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -38,12 +39,13 @@ const CALENDARS: CalendarInfo[] = [
 ];
 
 export function CalendarListDemo() {
+  const { t } = useCalendarI18n();
   const [hiddenCalendarIds, setHiddenCalendarIds] = React.useState<string[]>(
     [],
   );
   const hiddenNames = CALENDARS.filter((calendar) =>
     hiddenCalendarIds.includes(calendar.id),
-  ).map((calendar) => calendar.name);
+  ).map((calendar) => t(calendar.name));
 
   return (
     // The list is built from shadcn/ui sidebar parts, which need a SidebarProvider
@@ -55,15 +57,18 @@ export function CalendarListDemo() {
         )}
       >
         <CalendarList
-          calendars={CALENDARS}
+          calendars={CALENDARS.map((calendar) => ({
+            ...calendar,
+            name: t(calendar.name),
+          }))}
           hiddenCalendarIds={hiddenCalendarIds}
           onHiddenCalendarIdsChange={setHiddenCalendarIds}
         />
       </div>
       <p className="text-sm text-muted-foreground">
         {hiddenNames.length > 0
-          ? `Hidden: ${hiddenNames.join(", ")}`
-          : "Hover a calendar and click its eye to hide it"}
+          ? t("Hidden: {names}", { names: hiddenNames.join(", ") })
+          : t("Hover a calendar and click its eye to hide it")}
       </p>
     </SidebarProvider>
   );

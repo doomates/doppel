@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
 
@@ -74,9 +76,20 @@ function createPriyaEvents(): Record<string, DetailedCalendarEvent[]> {
 }
 
 export function MeetWithPeopleChallengeDemo() {
+  const { t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(createEvents);
-  const [contactEvents] = React.useState(createPriyaEvents);
+  const [initialEvents] = React.useState(() =>
+    createEvents().map((event) => ({ ...event, title: t(event.title) })),
+  );
+  const [contactEvents] = React.useState(() => {
+    const events = createPriyaEvents();
+    return {
+      [PRIYA]: events[PRIYA].map((event) => ({
+        ...event,
+        title: t(event.title),
+      })),
+    };
+  });
 
   return (
     <CalendarProvider
@@ -100,12 +113,13 @@ export function MeetWithPeopleChallengeDemo() {
 
 /** Meeting with Priya highlights the times you're both free */
 function MeetWithBar() {
+  const { t } = useCalendarI18n();
   const { meetWith, addMeetWith, removeMeetWith } = useCalendarPeople();
   const isIn = meetWith.includes(PRIYA);
 
   return (
     <div className="flex min-h-12 shrink-0 items-center gap-2 border-b px-3 py-2">
-      <p className="text-sm text-muted-foreground">Meet with</p>
+      <p className="text-sm text-muted-foreground">{t("Meet with")}</p>
       <Button
         variant={isIn ? "secondary" : "outline"}
         size="sm"

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addDays, differenceInMinutes, startOfWeek } from "date-fns";
 
@@ -55,8 +57,11 @@ function createEvents(): CalendarEvent[] {
 }
 
 export function CreatingEventsChallengeDemo() {
+  const { t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(createEvents);
+  const [initialEvents] = React.useState(() =>
+    createEvents().map((event) => ({ ...event, title: t(event.title) })),
+  );
 
   return (
     <CalendarProvider defaultEvents={initialEvents}>

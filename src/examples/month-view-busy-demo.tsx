@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
+
 import * as React from "react";
 import { addMinutes } from "date-fns";
 
@@ -46,8 +48,11 @@ function createConferenceDay(): CalendarEvent[] {
 }
 
 export function MonthViewBusyDemo() {
+  const { t } = useCalendarI18n();
   // The provider reads its initial events once, so create them once
-  const [initialEvents] = React.useState(createConferenceDay);
+  const [initialEvents] = React.useState(() =>
+    createConferenceDay().map((event) => ({ ...event, title: t(event.title) })),
+  );
 
   return (
     <CalendarProvider defaultView="month" defaultEvents={initialEvents}>
@@ -60,6 +65,7 @@ export function MonthViewBusyDemo() {
 
 /** "N more" on a busy day switches the provider to the week view: render it */
 function MonthOrWeek() {
+  const { t } = useCalendarI18n();
   const { view, switchView } = useCalendar();
 
   if (view === "month") return <MonthView />;
@@ -68,7 +74,7 @@ function MonthOrWeek() {
     <div className="flex h-full flex-col">
       <div className="shrink-0 border-b p-2">
         <Button variant="outline" size="sm" onClick={() => switchView("month")}>
-          Back to the month
+          {t("Back to the month")}
         </Button>
       </div>
       <div className="min-h-0 flex-1">
