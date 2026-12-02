@@ -1,6 +1,7 @@
 import { addDays, addMinutes, format, startOfWeek } from "date-fns";
 import type { Day } from "date-fns";
 
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-i18n";
 import type {
   CalendarInfo,
   DetailedCalendarEvent,
@@ -79,6 +80,15 @@ export const DEMO_CALENDARS: CalendarInfo[] = [
   },
   { id: "Work", name: "Work", color: "blue", email: DEMO_WORK_ACCOUNT },
 ];
+
+/** Display names for the demo's calendars, keeping their identifiers stable. */
+export function getDemoCalendars(locale?: CalendarLocale): CalendarInfo[] {
+  const { t } = createCalendarI18n(locale);
+  return DEMO_CALENDARS.map((calendar) => ({
+    ...calendar,
+    name: t(calendar.name),
+  }));
+}
 
 /**
  * Builds a date relative to the current week: `dayOffset` days after the
@@ -2192,9 +2202,34 @@ function demoEvents(rel: RelativeDate): DetailedCalendarEvent[] {
  */
 export function generateMockEvents(
   today: Date = new Date(),
+  locale?: CalendarLocale,
 ): DetailedCalendarEvent[] {
   const rel = createRelativeDate(today);
-  return [...demoEvents(rel), ...routineEvents(rel), ...holidayEvents(today)];
+  return [
+    ...demoEvents(rel),
+    ...routineEvents(rel),
+    ...holidayEvents(today),
+  ].map((event) => localizeDemoEvent(event, locale));
+}
+
+/** Translate authored demo fields while preserving IDs and calendar data. */
+function localizeDemoEvent(
+  event: DetailedCalendarEvent,
+  locale?: CalendarLocale,
+): DetailedCalendarEvent {
+  const { t, language } = createCalendarI18n(locale);
+  if (language === "en-US") return event;
+  return {
+    ...event,
+    title: t(event.title),
+    description: event.description ? t(event.description) : event.description,
+    location: event.location ? t(event.location) : event.location,
+    rooms: event.rooms?.map((room) => ({
+      ...room,
+      name: t(room.name),
+      location: room.location ? t(room.location) : room.location,
+    })),
+  };
 }
 
 /**
@@ -2431,6 +2466,7 @@ const TEAMMATE_WEEKS: Readonly<Record<string, readonly TeammateEvent[]>> = {
  */
 export function generateContactEvents(
   today: Date = new Date(),
+  locale?: CalendarLocale,
 ): Record<string, DetailedCalendarEvent[]> {
   const rel = createRelativeDate(today);
   const firstWeek = -TEAMMATE_WEEKS_BEFORE * 7;
@@ -2442,22 +2478,25 @@ export function generateContactEvents(
         ? firstWeek + Math.min(...item.weekdays)
         : (item.day ?? 1);
       const start = rel(firstDay, item.hour, item.minute ?? 0);
-      return {
-        id: `${handle}-${item.key}`,
-        title: item.title,
-        start,
-        end: addMinutes(start, item.durationMinutes),
-        calendarEmail: email,
-        ...(item.weekdays
-          ? {
-              recurrenceRule: {
-                frequency: "weekly" as const,
-                weekdays: item.weekdays,
-              },
-            }
-          : {}),
-        ...item.opts,
-      };
+      return localizeDemoEvent(
+        {
+          id: `${handle}-${item.key}`,
+          title: item.title,
+          start,
+          end: addMinutes(start, item.durationMinutes),
+          calendarEmail: email,
+          ...(item.weekdays
+            ? {
+                recurrenceRule: {
+                  frequency: "weekly" as const,
+                  weekdays: item.weekdays,
+                },
+              }
+            : {}),
+          ...item.opts,
+        },
+        locale,
+      );
     });
   }
   return result;
@@ -2495,3 +2534,23 @@ export const DEMO_LOCATION_SUGGESTIONS: LocationSuggestion[] = [
   { name: "Millennium Park", address: "Chicago, IL, USA" },
   { name: "Stanley Park", address: "Vancouver, BC, Canada" },
 ];
+
+export function getDemoRooms(locale?: CalendarLocale): EventRoom[] {
+  const { t } = createCalendarI18n(locale);
+  return DEMO_ROOMS.map((room) => ({
+    ...room,
+    name: t(room.name),
+    location: room.location ? t(room.location) : room.location,
+  }));
+}
+
+export function getDemoLocationSuggestions(
+  locale?: CalendarLocale,
+): LocationSuggestion[] {
+  const { t } = createCalendarI18n(locale);
+  return DEMO_LOCATION_SUGGESTIONS.map((suggestion) => ({
+    ...suggestion,
+    name: t(suggestion.name),
+    address: suggestion.address ? t(suggestion.address) : suggestion.address,
+  }));
+}

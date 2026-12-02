@@ -1,4 +1,5 @@
 import { addDays, startOfWeek } from "date-fns";
+import { createCalendarI18n, type CalendarLocale } from "@/lib/calendar-i18n";
 
 import type {
   DetailedCalendarEvent,
@@ -37,14 +38,16 @@ function createSampleDate(monday: Date): SampleDate {
 export function createSampleEvents(
   referenceDate: Date,
   weekStartsOn: WeekStartsOn = 0,
+  locale?: CalendarLocale,
 ): DetailedCalendarEvent[] {
+  const { t, language } = createCalendarI18n(locale);
   const weekStart = startOfWeek(referenceDate, { weekStartsOn });
   const monday = addDays(weekStart, (8 - weekStartsOn) % 7);
   const at = createSampleDate(monday);
   // Sunday is the day before Monday, except in weeks that start on Monday
   const sunday = weekStartsOn === 1 ? 6 : -1;
 
-  return [
+  const events: DetailedCalendarEvent[] = [
     {
       id: "sample-standup",
       title: "Team standup",
@@ -170,4 +173,11 @@ export function createSampleEvents(
       color: "blue",
     },
   ];
+  if (language === "en-US") return events;
+  return events.map((event) => ({
+    ...event,
+    title: t(event.title),
+    description: event.description ? t(event.description) : event.description,
+    location: event.location ? t(event.location) : event.location,
+  }));
 }
