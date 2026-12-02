@@ -5,6 +5,7 @@ const REGISTRY_NAMESPACE = "@calendarcn/";
 
 /** Every item the docs and the Installation page promise */
 const ITEM_NAMES = [
+  "calendar-i18n",
   "calendar-core",
   "event-details",
   "time-grid",

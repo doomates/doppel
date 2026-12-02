@@ -4,6 +4,29 @@
   "homepage": "https://calendarcn.xyz",
   "items": [
     {
+      "name": "calendar-i18n",
+      "type": "registry:lib",
+      "title": "Calendar Localization",
+      "description": "The language provider, English and Simplified Chinese messages, and locale-aware date formatting for CalendarCN.",
+      "author": "vmnog <https://vmnog.com>",
+      "categories": ["calendar", "core"],
+      "dependencies": ["date-fns"],
+      "files": [
+        {
+          "path": "src/components/calendar-i18n.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/lib/calendar-locale.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/calendar-messages.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "calendar-core",
       "type": "registry:lib",
       "title": "Calendar Core",
@@ -12,7 +35,7 @@
       "categories": ["calendar", "core"],
       "docs": "CalendarCN: every view runs inside <CalendarProvider>, in an element with a height, and useCalendar() reads and changes its state. https://calendarcn.xyz/docs/reference/api",
       "dependencies": ["date-fns"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["@calendarcn/calendar-i18n", "utils"],
       "files": [
         {
           "path": "src/components/calendar-types.ts",
@@ -116,6 +139,10 @@
         },
         {
           "path": "src/lib/availability.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/time-input.ts",
           "type": "registry:lib"
         }
       ],
@@ -506,7 +533,7 @@
           "type": "registry:hook"
         },
         {
-          "path": "src/lib/time-input.ts",
+          "path": "src/lib/calendar-day-picker.ts",
           "type": "registry:lib"
         }
       ]
@@ -709,6 +736,10 @@
         {
           "path": "src/components/year-view.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "src/lib/calendar-day-picker.ts",
+          "type": "registry:lib"
         }
       ]
     },
@@ -966,7 +997,7 @@
       "author": "vmnog <https://vmnog.com>",
       "categories": ["calendar", "theme"],
       "dependencies": ["lucide-react", "next-themes"],
-      "registryDependencies": ["button"],
+      "registryDependencies": ["@calendarcn/calendar-i18n", "button"],
       "files": [
         {
           "path": "src/components/theme-toggle.tsx",
@@ -1210,6 +1241,10 @@
         {
           "path": "src/components/mini-calendar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "src/lib/calendar-day-picker.ts",
+          "type": "registry:lib"
         }
       ]
     },
