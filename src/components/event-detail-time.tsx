@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { Clock9 } from "lucide-react";
@@ -79,6 +81,7 @@ function TimeArrow({ className }: { className?: string }) {
 export function EventDetailTime<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { hourCycle, locale } = useCalendarConfig();
   const sectionRef = React.useRef<HTMLDivElement>(null);
   const allDay = event.isAllDay ?? false;
@@ -102,8 +105,8 @@ export function EventDetailTime<
 
   const getEndOptions = React.useCallback(
     () =>
-      getEndTimeOptions(new Date(startMs), new Date(endMs), formatTimeValue),
-    [startMs, endMs, formatTimeValue],
+      getEndTimeOptions(new Date(startMs), new Date(endMs), formatTimeValue, locale),
+    [startMs, endMs, formatTimeValue, locale],
   );
 
   const getStartMatches = React.useCallback(
@@ -120,8 +123,9 @@ export function EventDetailTime<
         new Date(endMs),
         hourCycle,
         formatTimeValue,
+        locale,
       ),
-    [startMs, endMs, hourCycle, formatTimeValue],
+    [startMs, endMs, hourCycle, formatTimeValue, locale],
   );
 
   /** A new start keeps the duration, as in Notion Calendar */
@@ -175,7 +179,7 @@ export function EventDetailTime<
             getMatches={getStartMatches}
             onCommit={commitStart}
             formatValue={formatTimeValue}
-            label="Start time"
+            label={t("Start time")}
             testId="event-start-time"
             panelRef={sectionRef}
             disabled={allDay}
@@ -196,7 +200,7 @@ export function EventDetailTime<
             getMatches={getEndMatches}
             onCommit={commitEnd}
             formatValue={formatTimeValue}
-            label="End time"
+            label={t("End time")}
             testId="event-end-time"
             panelRef={sectionRef}
             disabled={allDay}
@@ -214,7 +218,7 @@ export function EventDetailTime<
                     : EVENT_DETAIL_SECONDARY_CLASS,
                 )}
               >
-                {formatDuration(event.start, event.end)}
+                {formatDuration(event.start, event.end, locale)}
               </span>
             }
           />
@@ -226,7 +230,7 @@ export function EventDetailTime<
         <EventDetailDateField
           value={event.start}
           onCommit={commitStartDate}
-          label="Start date"
+          label={t("Start date")}
           testId="event-start-date"
           panelRef={sectionRef}
           readOnly={readOnly}
@@ -238,7 +242,7 @@ export function EventDetailTime<
             value={event.end}
             onCommit={commitEndDate}
             minDate={event.start}
-            label="End date"
+            label={t("End date")}
             testId="event-end-date"
             panelRef={sectionRef}
             readOnly={readOnly}
@@ -257,6 +261,7 @@ export function EventDetailTime<
 export function EventDetailAllDay<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const allDay = event.isAllDay ?? false;
 
   const handleAllDayToggle = (checked: boolean) => {
@@ -291,14 +296,14 @@ export function EventDetailAllDay<
             disabled={!onEventChange}
             onCheckedChange={handleAllDayToggle}
             onClick={(e) => e.stopPropagation()}
-            aria-label="All-day"
+            aria-label={t("All-day")}
             // data-[state=*] is the Radix switch, data-checked/data-unchecked
             // Base UI's. Notion's is 18x11 with a 9px thumb
             className="data-[size=sm]:h-[11px] data-[size=sm]:w-[18px] **:data-[slot=switch-thumb]:!size-[9px] **:data-[slot=switch-thumb]:!bg-calendar-selection-foreground data-[state=unchecked]:!bg-calendar-detail-muted data-unchecked:!bg-calendar-detail-muted data-[state=checked]:!bg-calendar-selection data-checked:!bg-calendar-selection"
           />
         }
       >
-        <span className={EVENT_DETAIL_TEXT_CLASS}>All-day</span>
+        <span className={EVENT_DETAIL_TEXT_CLASS}>{t("All-day")}</span>
       </EventDetailRow>
     </EventDetailSection>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { MapPin, Pencil } from "lucide-react";
 
@@ -61,6 +63,7 @@ function getLocationHref(location: string): string {
 export function EventDetailLocation<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { locationSuggestions } = useCalendarConfig();
   const location = event.location ?? "";
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -202,8 +205,8 @@ export function EventDetailLocation<
                 {/* Shown on hover, and once the location has focus */}
                 <button
                   type="button"
-                  aria-label="Edit location"
-                  title="Edit location"
+                  aria-label={t("Edit location")}
+                  title={t("Edit location")}
                   className={cn(
                     "hidden size-5 shrink-0 items-center justify-center group-focus-within/location:flex group-hover/location:flex",
                     EVENT_DETAIL_MUTED_CLASS,
@@ -233,7 +236,7 @@ export function EventDetailLocation<
             ref={inputRef}
             type="text"
             role="combobox"
-            aria-label="Location"
+            aria-label={t("Location")}
             aria-autocomplete="list"
             aria-expanded={listOpen}
             aria-controls={listOpen ? listId : undefined}
@@ -242,7 +245,7 @@ export function EventDetailLocation<
             }
             data-testid="event-location-input"
             value={text}
-            placeholder="Location"
+            placeholder={t("Location")}
             readOnly={!onEventChange}
             onChange={(e) => {
               setText(e.target.value);
@@ -263,7 +266,7 @@ export function EventDetailLocation<
       {listOpen && (
         <EventDetailSuggestions
           id={listId}
-          label="Suggested places"
+          label={t("Suggested places")}
           anchorRef={boxRef}
           width={SUGGESTIONS_WIDTH}
         >

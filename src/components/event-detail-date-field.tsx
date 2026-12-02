@@ -1,5 +1,8 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+import { getCalendarDayPickerLabels } from "@/lib/calendar-day-picker";
+
 import * as React from "react";
 import {
   addDays,
@@ -54,17 +57,21 @@ const DAY_STEPS: Partial<Record<string, (day: Date) => Date>> = {
  * month chevrons over the last two columns
  */
 function DatePickerCaption({ calendarMonth }: MonthCaptionProps) {
+  const { t, language } = useCalendarI18n();
   const { locale } = useCalendarConfig();
   const { goToMonth, previousMonth, nextMonth } = useDayPicker();
 
   return (
     <div className="grid h-[33px] grid-cols-7 items-center">
       <span className="col-span-5 pl-[11px] text-calendar-menu-foreground/80">
-        {format(calendarMonth.date, "LLLL yyyy", { locale })}
+        {t("{month} {year}", {
+          month: format(calendarMonth.date, language === "zh-CN" ? "M月" : "LLLL", { locale }),
+          year: format(calendarMonth.date, "yyyy", { locale }),
+        })}
       </span>
       <button
         type="button"
-        aria-label="Previous month"
+        aria-label={t("Previous month")}
         disabled={!previousMonth}
         onClick={() => previousMonth && goToMonth(previousMonth)}
         className={PICKER_CHEVRON_CLASS}
@@ -73,7 +80,7 @@ function DatePickerCaption({ calendarMonth }: MonthCaptionProps) {
       </button>
       <button
         type="button"
-        aria-label="Next month"
+        aria-label={t("Next month")}
         disabled={!nextMonth}
         onClick={() => nextMonth && goToMonth(nextMonth)}
         className={PICKER_CHEVRON_CLASS}
@@ -161,6 +168,7 @@ export function EventDetailDateField({
   readOnly = false,
   className,
 }: EventDetailDateFieldProps) {
+  const i18n = useCalendarI18n();
   const { locale, weekStartsOn, timeZone } = useCalendarConfig();
   // The picker marks today on the calendar's clock
   const today = useToday(timeZone);
@@ -326,6 +334,7 @@ export function EventDetailDateField({
         fixedWeeks
         hideNavigation
         locale={locale}
+        labels={getCalendarDayPickerLabels(i18n)}
         // The calendar's first day; the locale's outside a provider
         weekStartsOn={weekStartsOn ?? locale.options?.weekStartsOn ?? 0}
         formatters={{

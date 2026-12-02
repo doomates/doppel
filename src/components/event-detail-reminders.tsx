@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import {
@@ -13,6 +15,7 @@ import { Bell, X } from "lucide-react";
 import type { Locale } from "date-fns";
 
 import { cn } from "@/lib/utils";
+import { createCalendarI18n } from "@/lib/calendar-locale";
 import { useCalendarConfig } from "./calendar-provider";
 import {
   EVENT_DETAIL_ACTION_CLASS,
@@ -101,8 +104,18 @@ const ALL_DAY_PRESETS: EventReminder[] = [
  * "10min", "1hour", "2days" (with a hair space, as Notion sets it), or null
  * for a reminder at the start of the event
  */
-function formatReminderAmount(reminder: EventReminder): string | null {
+function formatReminderAmount(reminder: EventReminder, locale?: Locale): string | null {
   if (reminder.amount === 0) return null;
+  const { language, t } = createCalendarI18n(locale);
+  if (language === "zh-CN") {
+    const units = {
+      minutes: "{amount} minutes",
+      hours: "{amount} hours",
+      days: "{amount} days",
+      weeks: "{amount} weeks",
+    };
+    return t(units[reminder.unit], { amount: reminder.amount });
+  }
   const [one, many] = REMINDER_UNIT_LABELS[reminder.unit];
   return `${reminder.amount}\u200A${reminder.amount === 1 ? one : many}`;
 }
@@ -115,7 +128,9 @@ function formatReminderTimeOfDay(
 ): string {
   if (!reminder.time) return "";
   const { hours, minutes } = reminder.time;
-  return ` at ${formatTime(new Date(2000, 0, 1, hours, minutes), hourCycle, locale)}`;
+  return createCalendarI18n(locale).t(" at {time}", {
+    time: formatTime(new Date(2000, 0, 1, hours, minutes), hourCycle, locale),
+  });
 }
 
 /**
@@ -127,11 +142,12 @@ function formatReminderLabel(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  const amount = formatReminderAmount(reminder);
+  const { t } = createCalendarI18n(locale);
+  const amount = formatReminderAmount(reminder, locale);
   const timeOfDay = formatReminderTimeOfDay(reminder, hourCycle, locale);
-  if (amount) return `${amount} before${timeOfDay}`;
-  if (timeOfDay) return `On the day${timeOfDay}`;
-  return AT_START_LABEL;
+  if (amount) return t("{amount} before", { amount }) + timeOfDay;
+  if (timeOfDay) return t("On the day") + timeOfDay;
+  return t(AT_START_LABEL);
 }
 
 /**
@@ -143,16 +159,25 @@ function formatReminderLabel(
 function getSuggestions(
   query: string,
   presets: EventReminder[],
+  locale: Locale,
 ): EventReminder[] {
   const trimmed = query.trim().toLowerCase();
   if (trimmed.length === 0) return presets;
 
-  const match = /^(\d+)\s*([a-z]*)$/.exec(trimmed);
+  const match = /^(\d+)\s*([a-z\u3400-\u9fff]*)$/.exec(trimmed);
   if (match) {
     const amount = Number.parseInt(match[1], 10);
     const unitText = match[2];
+    const chineseUnitNames = {
+      minutes: ["分钟", "分"],
+      hours: ["小时"],
+      days: ["天"],
+      weeks: ["周", "星期"],
+    };
     const units = REMINDER_UNITS.filter((unit) =>
-      REMINDER_UNIT_NAMES[unit].some((name) => name.startsWith(unitText)),
+      [...REMINDER_UNIT_NAMES[unit], ...chineseUnitNames[unit]].some((name) =>
+        name.startsWith(unitText),
+      ),
     );
     if (units.length === 0) return [];
     if (amount === 0) return [AT_START_REMINDER];
@@ -164,7 +189,7 @@ function getSuggestions(
   }
 
   return presets.filter((preset) =>
-    (formatReminderAmount(preset) ?? AT_START_LABEL)
+    (formatReminderAmount(preset, locale) ?? createCalendarI18n(locale).t(AT_START_LABEL))
       .toLowerCase()
       .includes(trimmed),
   );
@@ -184,13 +209,16 @@ interface ReminderLabelProps {
  * "1day before at 9 AM", "At start of event"
  */
 function ReminderLabel({ reminder, beforeClassName }: ReminderLabelProps) {
+  const { t, language } = useCalendarI18n();
   const { hourCycle, locale } = useCalendarConfig();
-  const amount = formatReminderAmount(reminder);
+  const amount = formatReminderAmount(reminder, locale);
   if (!amount) return <>{formatReminderLabel(reminder, hourCycle, locale)}</>;
 
   return (
     <>
-      {amount} <span className={beforeClassName}>before</span>
+      {amount}
+      {language === "zh-CN" ? null : " "}
+      <span className={beforeClassName}>{t("before")}</span>
       {formatReminderTimeOfDay(reminder, hourCycle, locale)}
     </>
   );
@@ -226,6 +254,7 @@ function ReminderSuggestions({
   onHighlight,
   onPick,
 }: ReminderSuggestionsProps) {
+  const { t } = useCalendarI18n();
   const { refs, floatingStyles } = useFloating({
     open: true,
     placement: "left-start",
@@ -248,7 +277,7 @@ function ReminderSuggestions({
       ref={setFloating}
       id={id}
       role="listbox"
-      aria-label="Reminders"
+      aria-label={t("Reminders")}
       data-calendar-popover=""
       style={floatingStyles}
       className={cn(
@@ -297,6 +326,7 @@ function ReminderSuggestions({
 export function EventDetailReminders<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { hourCycle, locale } = useCalendarConfig();
   /** Without `onEventChange` the reminders are listed, never edited */
   const readOnly = !onEventChange;
@@ -324,8 +354,8 @@ export function EventDetailReminders<
 
   const presets = event.isAllDay ? ALL_DAY_PRESETS : TIMED_PRESETS;
   const suggestions = React.useMemo(
-    () => getSuggestions(query, presets),
-    [query, presets],
+    () => getSuggestions(query, presets, locale),
+    [query, presets, locale],
   );
   const highlighted =
     highlightedIndex >= 0 ? suggestions[highlightedIndex] : undefined;
@@ -335,7 +365,7 @@ export function EventDetailReminders<
   const preview = previewing ? highlighted : undefined;
   /** Text the input shows: the previewed suggestion, or what was typed */
   const shownText = preview
-    ? (formatReminderAmount(preview) ?? AT_START_LABEL)
+    ? (formatReminderAmount(preview, locale) ?? t(AT_START_LABEL))
     : query;
 
   // Keep the previewed text selected, as Notion does, so typing replaces it
@@ -439,7 +469,7 @@ export function EventDetailReminders<
           // Read-only details: the heading without the input
           <div className={cn(ROW_BOX_CLASS, "border border-transparent")}>
             {bell}
-            <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>Reminders</span>
+            <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t("Reminders")}</span>
           </div>
         ) : (
           <div
@@ -455,7 +485,7 @@ export function EventDetailReminders<
               ref={inputRef}
               type="text"
               role="combobox"
-              aria-label="Add reminder"
+              aria-label={t("Add reminder")}
               aria-expanded={open}
               aria-controls={open ? listId : undefined}
               aria-autocomplete="list"
@@ -464,7 +494,7 @@ export function EventDetailReminders<
                   ? `${listId}-${highlightedIndex}`
                   : undefined
               }
-              placeholder="Reminders"
+              placeholder={t("Reminders")}
               value={shownText}
               onChange={handleChange}
               onFocus={handleFocus}
@@ -515,7 +545,9 @@ export function EventDetailReminders<
             {!readOnly && (
               <button
                 type="button"
-                aria-label={`Remove reminder: ${formatReminderLabel(reminder, hourCycle, locale).replace("\u200A", " ")}`}
+                aria-label={t("Remove reminder: {reminder}", {
+                  reminder: formatReminderLabel(reminder, hourCycle, locale).replace("\u200A", " "),
+                })}
                 className={cn(
                   "flex size-5 shrink-0 items-center justify-center rounded-sm opacity-0 group-hover/reminder:opacity-100 focus-visible:opacity-100",
                   EVENT_DETAIL_ACTION_CLASS,

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -171,9 +173,10 @@ const CLOCK_SWITCH_LABELS: Record<EventDetailClock["showing"], string> = {
  * between the calendar's clock and the event's own, with its tooltip
  */
 function ClockSwitchButton({ clock }: { clock: EventDetailClock }) {
+  const { t } = useCalendarI18n();
   const tooltip = useHoverTooltip();
   const [rect, setRect] = React.useState<DOMRect | null>(null);
-  const label = CLOCK_SWITCH_LABELS[clock.showing];
+  const label = t(CLOCK_SWITCH_LABELS[clock.showing]);
   const Icon = clock.showing === "calendar" ? Undo2 : ArrowUpRight;
 
   const show = (element: HTMLElement) => {
@@ -251,6 +254,7 @@ function ZoneText({ text, query }: { text: string; query: string | null }) {
 export function EventDetailTimezone<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange, clock }: EventDetailTimezoneProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const listId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -549,7 +553,7 @@ export function EventDetailTimezone<
               ref={inputRef}
               type="text"
               role="combobox"
-              aria-label="Time zone"
+              aria-label={t("Time zone")}
               aria-expanded={listOpen}
               aria-controls={listOpen ? listId : undefined}
               aria-activedescendant={activeOptionId}
@@ -565,7 +569,10 @@ export function EventDetailTimezone<
           <button
             ref={setRowElement}
             type="button"
-            aria-label={`Time zone: ${label.offset} ${label.city}`}
+            aria-label={t("Time zone: {offset} {city}", {
+              offset: label.offset,
+              city: label.city,
+            })}
             disabled={!onEventChange}
             onClick={open}
             className={cn(
@@ -610,7 +617,7 @@ export function EventDetailTimezone<
               <CommandList
                 ref={listRef}
                 // cmdk names the listbox from `label`, and ids it itself
-                label="Time zones"
+                label={t("Time zones")}
                 className="max-h-none min-h-0 flex-1 overflow-y-auto"
               >
                 {/* Keeps the list, and so Escape's restore, while nothing matches */}
@@ -620,7 +627,7 @@ export function EventDetailTimezone<
                     LIST_MUTED_TEXT_CLASS,
                   )}
                 >
-                  No results
+                  {t("No results")}
                 </CommandEmpty>
                 {sections.map((section, index) => (
                   <React.Fragment key={section.key}>
@@ -658,7 +665,7 @@ export function EventDetailTimezone<
                           </span>
                           {section.key === "recent" && (
                             <History
-                              aria-label="Recent"
+                              aria-label={t("Recent")}
                               className={cn(
                                 "size-3.5 shrink-0",
                                 LIST_MUTED_TEXT_CLASS,

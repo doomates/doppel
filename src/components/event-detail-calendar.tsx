@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -173,6 +175,7 @@ function ColorSwatchItem({
 export function EventDetailCalendar<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const sectionRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [open, setOpen] = React.useState(false);
@@ -254,7 +257,7 @@ export function EventDetailCalendar<
       <EventDetailSection name="calendar" className="px-2">
         <div className={cn("flex items-center", EVENT_DETAIL_ROW_HEIGHT_CLASS)}>
           <div className={cn(ROW_BOX_CLASS, "border border-transparent")}>
-            <span className="sr-only">Calendar: </span>
+            <span className="sr-only">{t("Calendar:")} </span>
             {swatchAndName}
           </div>
         </div>
@@ -296,7 +299,7 @@ export function EventDetailCalendar<
           side="left"
           align="start"
           sideOffset={sideOffset}
-          aria-label="Calendar"
+          aria-label={t("Calendar")}
           className={cn(EVENT_DETAIL_MENU_CLASS, PANEL_MENU_SURFACE_CLASS)}
           onKeyDown={stopEscapePropagation}
         >
@@ -348,10 +351,10 @@ export function EventDetailCalendar<
           {groups.length > 0 && (
             <DropdownMenuSeparator className="mx-1 my-1.5 bg-calendar-menu-border" />
           )}
-          <div className={PANEL_MENU_LABEL_CLASS}>Event color</div>
+          <div className={PANEL_MENU_LABEL_CLASS}>{t("Event color")}</div>
           <div
             role="group"
-            aria-label="Event color"
+            aria-label={t("Event color")}
             className="flex items-center gap-2 pt-1.5 pr-2.5 pb-2.5 pl-[31px]"
           >
             {eventColors.map((color) => (

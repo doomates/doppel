@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useCalendarI18n } from "./calendar-i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -130,6 +131,7 @@ interface HelpIconProps {
  * The "?" at the end of a highlighted menu item, explaining it in a tooltip
  */
 function HelpIcon({ option, visible }: HelpIconProps) {
+  const { t } = useCalendarI18n();
   const [rect, setRect] = React.useState<DOMRect | null>(null);
 
   return (
@@ -148,9 +150,9 @@ function HelpIcon({ option, visible }: HelpIconProps) {
       />
       <EventDetailTooltip rect={rect}>
         {option.helpLink ? (
-          <HelpTextWithLink text={option.help} />
+          <HelpTextWithLink text={t(option.help)} />
         ) : (
-          option.help
+          t(option.help)
         )}
       </EventDetailTooltip>
     </span>
@@ -186,6 +188,7 @@ function PanelSelect<TValue extends string>({
   className,
   onValueChange,
 }: PanelSelectProps<TValue>) {
+  const { t } = useCalendarI18n();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [open, setOpen] = React.useState(false);
   const [sideOffset, setSideOffset] = React.useState(0);
@@ -224,7 +227,7 @@ function PanelSelect<TValue extends string>({
         )}
       >
         <span className="sr-only">{name}: </span>
-        <span className="truncate">{current?.label ?? value}</span>
+        <span className="truncate">{current ? t(current.label) : value}</span>
       </div>
     );
   }
@@ -235,7 +238,10 @@ function PanelSelect<TValue extends string>({
         <button
           ref={triggerRef}
           type="button"
-          aria-label={`${name}: ${current?.label ?? value}`}
+          aria-label={t("{name}: {value}", {
+            name,
+            value: current ? t(current.label) : value,
+          })}
           // Base UI moves focus into the menu after it opens: an Escape before
           // that reaches the trigger
           onKeyDown={open ? stopEscapePropagation : undefined}
@@ -246,7 +252,7 @@ function PanelSelect<TValue extends string>({
             className,
           )}
         >
-          <span className="truncate">{shown?.label ?? value}</span>
+          <span className="truncate">{shown ? t(shown.label) : value}</span>
           <ChevronDown
             className={cn(
               "mr-0.5 size-3.5 shrink-0 opacity-0 group-hover/trigger:opacity-100 group-focus-visible/trigger:opacity-100",
@@ -290,7 +296,7 @@ function PanelSelect<TValue extends string>({
                 <span className="flex w-3.5 shrink-0 items-center justify-center">
                   {selected && <Check className="size-3.5 !text-current" />}
                 </span>
-                <span className="ml-2 truncate">{option.label}</span>
+                <span className="ml-2 truncate">{t(option.label)}</span>
                 <HelpIcon option={option} visible={selected && !pointed} />
               </DropdownMenuItem>
               {option.separatorAfter && (
@@ -311,6 +317,7 @@ function PanelSelect<TValue extends string>({
 export function EventDetailAvailability<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const sectionRef = React.useRef<HTMLDivElement>(null);
 
   const handleStatusChange = React.useCallback(
@@ -336,7 +343,7 @@ export function EventDetailAvailability<
         )}
       >
         <PanelSelect
-          name="Availability"
+          name={t("Availability")}
           value={event.status ?? "busy"}
           options={AVAILABILITY_OPTIONS}
           sectionRef={sectionRef}
@@ -344,7 +351,7 @@ export function EventDetailAvailability<
           onValueChange={onEventChange && handleStatusChange}
         />
         <PanelSelect
-          name="Visibility"
+          name={t("Visibility")}
           value={event.visibility ?? "default"}
           options={VISIBILITY_OPTIONS}
           sectionRef={sectionRef}

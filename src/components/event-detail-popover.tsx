@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -149,6 +151,7 @@ export function EventDetailPopover({
   align = "center",
   collisionPaddingTop,
 }: EventDetailPopoverProps) {
+  const { t } = useCalendarI18n();
   const { boundary, headerHeight, view } = useCalendarPopoverBoundary();
   const { pendingEventId, clearPending } = useEventTitleFocus();
   const { renderEventDetails } = useCalendarRenderSlots();
@@ -278,7 +281,7 @@ export function EventDetailPopover({
             e.stopPropagation();
             onExpand();
           }}
-          title="Dock to sidebar"
+          title={t("Dock to sidebar")}
         >
           <PanelRightIcon className="size-4" />
         </Button>
@@ -291,7 +294,7 @@ export function EventDetailPopover({
           e.stopPropagation();
           onClose();
         }}
-        title="Close"
+        title={t("Close")}
       >
         <X className="size-4" />
       </Button>
@@ -318,7 +321,7 @@ export function EventDetailPopover({
       ref={setPanel}
       id={id}
       role="dialog"
-      aria-label="Event details"
+      aria-label={t("Event details")}
       data-calendar-popover=""
       data-side={placedAt.split("-")[0]}
       tabIndex={-1}

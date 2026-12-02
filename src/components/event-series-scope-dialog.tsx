@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -51,6 +53,7 @@ const DESTRUCTIVE_TEXT_CLASS = "text-calendar-danger";
 
 /** One line of the edit question's summary: the label, the new value, the old one struck */
 function SummaryRow({ row }: { row: EventChangeSummaryRow }) {
+  const { t } = useCalendarI18n();
   return (
     <div className="flex gap-3">
       <span className={cn("w-20 shrink-0", EVENT_DETAIL_SECONDARY_CLASS)}>
@@ -58,7 +61,7 @@ function SummaryRow({ row }: { row: EventChangeSummaryRow }) {
       </span>
       <div className="flex min-w-0 flex-col">
         <span className="truncate">
-          {row.after ?? "Changed"}
+          {row.after ?? t("Changed")}
           <span aria-hidden className="ml-1.5 text-[8px] align-middle">
             {"●"}
           </span>
@@ -87,6 +90,7 @@ function SummaryRow({ row }: { row: EventChangeSummaryRow }) {
  * none of them.
  */
 export function EventSeriesScopeDialog() {
+  const { t } = useCalendarI18n();
   const { question, answer, registerDialog } = useCalendarSeriesScope();
   /** The last question, kept on screen while the dialog closes */
   const [shownQuestion, setShownQuestion] =
@@ -151,14 +155,19 @@ export function EventSeriesScopeDialog() {
         }}
       >
         <DialogTitle className="text-base font-medium">
-          {shown ? `${SERIES_SCOPE_TITLES[shown.action]} “${shown.title}”` : ""}
+          {shown
+            ? t("{action} “{title}”", {
+                action: t(SERIES_SCOPE_TITLES[shown.action]),
+                title: shown.title,
+              })
+            : ""}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Choose which events of the series the change applies to
+          {t("Choose which events of the series the change applies to")}
         </DialogDescription>
         <div
           role="radiogroup"
-          aria-label="Apply to"
+          aria-label={t("Apply to")}
           className="flex flex-col gap-1"
         >
           {shown?.scopes.map((option) => (
@@ -171,7 +180,7 @@ export function EventSeriesScopeDialog() {
               className="flex h-8 items-center gap-2.5 text-left text-foreground outline-none focus-visible:underline"
             >
               <RadioDot checked={scope === option} />
-              {SERIES_SCOPE_LABELS[option]}
+              {t(SERIES_SCOPE_LABELS[option])}
             </button>
           ))}
         </div>
@@ -189,7 +198,7 @@ export function EventSeriesScopeDialog() {
               onClick={() => answer({ action: "cancel" })}
               className={NEUTRAL_BUTTON_CLASS}
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="button"
@@ -199,7 +208,7 @@ export function EventSeriesScopeDialog() {
                 "bg-calendar-danger text-calendar-danger-foreground",
               )}
             >
-              Delete event
+              {t("Delete event")}
             </button>
           </div>
         ) : (
@@ -213,21 +222,21 @@ export function EventSeriesScopeDialog() {
                 DESTRUCTIVE_TEXT_CLASS,
               )}
             >
-              Discard change
+              {t("Discard change")}
             </button>
             <button
               type="button"
               onClick={() => answer({ action: "continue" })}
               className={NEUTRAL_BUTTON_CLASS}
             >
-              Continue editing
+              {t("Continue editing")}
             </button>
             <button
               type="button"
               onClick={() => answer({ action: "save", scope })}
               className={cn(FILLED_BUTTON_CLASS, EVENT_DETAIL_ACCENT_BG_CLASS)}
             >
-              Save event
+              {t("Save event")}
             </button>
           </div>
         )}

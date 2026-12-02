@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { format, isSameYear, isValid, parse, startOfDay } from "date-fns";
 import type { Locale } from "date-fns";
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { createCalendarI18n } from "@/lib/calendar-locale";
 import { useHoverTooltip } from "@/hooks/use-hover-tooltip";
 import {
   Dialog,
@@ -91,6 +94,8 @@ const MAX_RECURRENCE_NUMBER = 999;
 
 /** Formats the custom dialog's end date reads and writes, most specific first */
 const END_DATE_FORMATS = [
+  "yyyy年M月d日",
+  "M月d日",
   "EEE MMM d ''yy",
   "EEEEEE MMM d ''yy",
   "EEE MMM d yyyy",
@@ -217,7 +222,9 @@ function getRecurrenceLabel(
 ): RecurrenceLabel | null {
   if (rule) return describeRecurrenceRule(rule, start, locale);
   if (!event.recurrence) return null;
-  if (isRRule(event.recurrence)) return CUSTOM_RECURRENCE_LABEL;
+  if (isRRule(event.recurrence)) {
+    return { ...CUSTOM_RECURRENCE_LABEL, main: createCalendarI18n(locale).t(CUSTOM_RECURRENCE_LABEL.main) };
+  }
   return { main: event.recurrence, detail: "" };
 }
 
@@ -234,6 +241,9 @@ function getDialogEnd(
 
 /** Formats the custom dialog's end date: "Sun Dec 6", "Su Nov 7 '27" another year */
 function formatEndDate(date: Date, locale: Locale): string {
+  if (createCalendarI18n(locale).language === "zh-CN") {
+    return format(date, isSameYear(date, new Date()) ? "M月d日" : "yyyy年M月d日", { locale });
+  }
   if (isSameYear(date, new Date()))
     return format(date, "EEE MMM d", { locale });
   return format(date, "EEEEEE MMM d ''yy", { locale });
@@ -267,6 +277,7 @@ interface NumberFieldProps {
 
 /** A number with up and down steppers, as the custom dialog's "Every" and "After" */
 function NumberField({ label, value, onChange, disabled }: NumberFieldProps) {
+  const { t } = useCalendarI18n();
   const [text, setText] = React.useState(String(value));
 
   React.useEffect(() => {
@@ -308,7 +319,7 @@ function NumberField({ label, value, onChange, disabled }: NumberFieldProps) {
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`Increase ${label}`}
+          aria-label={t("Increase {label}", { label })}
           disabled={disabled}
           onClick={() => onChange(clampCount(value + 1, value))}
           className={cn(
@@ -321,7 +332,7 @@ function NumberField({ label, value, onChange, disabled }: NumberFieldProps) {
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`Decrease ${label}`}
+          aria-label={t("Decrease {label}", { label })}
           disabled={disabled}
           onClick={() => onChange(clampCount(value - 1, value))}
           className={cn(
@@ -361,6 +372,7 @@ function CustomRecurrenceDialog({
   rule,
   onSave,
 }: CustomRecurrenceDialogProps) {
+  const { t } = useCalendarI18n();
   const { locale } = useCalendarConfig();
   const initial = normalizeRecurrenceRule(
     rule ?? { frequency: "weekly" },
@@ -444,9 +456,9 @@ function CustomRecurrenceDialog({
     onSave(next);
   };
 
-  const unit = RECURRENCE_UNITS[frequency];
+  const unit = t(RECURRENCE_UNITS[frequency]);
   const unitLabel = (value: RecurrenceFrequency) =>
-    interval > 1 ? `${RECURRENCE_UNITS[value]}s` : RECURRENCE_UNITS[value];
+    t(interval > 1 ? `${RECURRENCE_UNITS[value]}s` : RECURRENCE_UNITS[value]);
   const dayOfMonth = describeRecurrenceRule(
     { frequency: "monthly", monthlyBy: "day-of-month" },
     start,
@@ -473,16 +485,16 @@ function CustomRecurrenceDialog({
         )}
         onKeyDown={stopEscapePropagation}
       >
-        <DialogTitle className="text-base font-medium">Repeat</DialogTitle>
+        <DialogTitle className="text-base font-medium">{t("Repeat")}</DialogTitle>
         <DialogDescription className="sr-only">
-          How often the event repeats and when it stops
+          {t("How often the event repeats and when it stops")}
         </DialogDescription>
 
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-foreground">Every</span>
+            <span className="w-12 shrink-0 text-foreground">{t("Every")}</span>
             <NumberField
-              label="Interval"
+              label={t("Interval")}
               value={interval}
               onChange={setRepeatInterval}
             />
@@ -490,7 +502,7 @@ function CustomRecurrenceDialog({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label={`Unit: ${unit}`}
+                  aria-label={t("Unit: {unit}", { unit })}
                   className={cn(
                     "flex h-8 w-[87px] items-center justify-between px-2.5 data-[state=open]:bg-calendar-detail-focus data-popup-open:bg-calendar-detail-focus dark:data-[state=open]:bg-calendar-menu-accent dark:data-popup-open:bg-calendar-menu-accent",
                     DIALOG_FIELD_CLASS,
@@ -528,8 +540,8 @@ function CustomRecurrenceDialog({
 
           {frequency === "weekly" && (
             <div className="flex items-center gap-2">
-              <span className="w-12 shrink-0 text-foreground">On</span>
-              <div className="flex gap-[9px]" role="group" aria-label="Days">
+              <span className="w-12 shrink-0 text-foreground">{t("On")}</span>
+              <div className="flex gap-[9px]" role="group" aria-label={t("Days")}>
                 {DIALOG_WEEKDAYS.map((day) => {
                   const selected = weekdays.includes(day);
                   const date = new Date(start);
@@ -558,10 +570,10 @@ function CustomRecurrenceDialog({
 
           {frequency === "monthly" && (
             <div className="flex items-center gap-2">
-              <span className="w-12 shrink-0 text-foreground">On</span>
+              <span className="w-12 shrink-0 text-foreground">{t("On")}</span>
               <div
                 role="radiogroup"
-                aria-label="Day of the month"
+                aria-label={t("Day of the month")}
                 className={cn(
                   "flex rounded-md p-0.5",
                   EVENT_DETAIL_DIALOG_FILL_CLASS,
@@ -593,10 +605,10 @@ function CustomRecurrenceDialog({
           )}
 
           <div className="flex flex-col gap-3">
-            <span className="text-foreground">Ends</span>
+            <span className="text-foreground">{t("Ends")}</span>
             <div
               role="radiogroup"
-              aria-label="Ends"
+              aria-label={t("Ends")}
               className="flex flex-col gap-2"
             >
               {ends.map(({ type, label }) => (
@@ -609,7 +621,7 @@ function CustomRecurrenceDialog({
                     className="flex w-24 shrink-0 items-center gap-2.5 text-foreground outline-none"
                   >
                     <RadioDot checked={endType === type} />
-                    {label}
+                    {t(label)}
                   </button>
                   {type === "on" && (
                     <div
@@ -621,7 +633,7 @@ function CustomRecurrenceDialog({
                       <input
                         ref={endDateRef}
                         type="text"
-                        aria-label="End date"
+                        aria-label={t("End date")}
                         value={endDateText}
                         disabled={endType !== "on"}
                         onChange={(e) => setEndDateText(e.target.value)}
@@ -639,7 +651,7 @@ function CustomRecurrenceDialog({
                       className="flex items-center gap-2.5"
                     >
                       <NumberField
-                        label="Occurrences"
+                        label={t("Occurrences")}
                         value={endCount}
                         onChange={setEndCount}
                         disabled={endType !== "after"}
@@ -651,7 +663,7 @@ function CustomRecurrenceDialog({
                             : EVENT_DETAIL_MUTED_CLASS
                         }
                       >
-                        times
+                        {t("times")}
                       </span>
                     </div>
                   )}
@@ -670,7 +682,7 @@ function CustomRecurrenceDialog({
               EVENT_DETAIL_DIALOG_BUTTON_CLASS,
             )}
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -680,7 +692,7 @@ function CustomRecurrenceDialog({
               ACCENT_BG_CLASS,
             )}
           >
-            Done
+            {t("Done")}
           </button>
         </DialogFooter>
       </DialogContent>
@@ -704,6 +716,7 @@ export function EventDetailRecurrence<
   onPrevious,
   onNext,
 }: EventDetailRecurrenceProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { locale, timeZone } = useCalendarConfig();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -742,7 +755,7 @@ export function EventDetailRecurrence<
 
   const fullText = label
     ? [label.main, label.detail].filter(Boolean).join(" ")
-    : "Repeat";
+    : t("Repeat");
 
   return (
     <EventDetailSection name="recurrence">
@@ -758,7 +771,9 @@ export function EventDetailRecurrence<
               <button
                 ref={triggerRef}
                 type="button"
-                aria-label={`Repeat: ${repeats ? fullText : "does not repeat"}`}
+                aria-label={t("Repeat: {value}", {
+                  value: repeats ? fullText : t("does not repeat"),
+                })}
                 disabled={!onEventChange}
                 className={cn(
                   EVENT_DETAIL_HOVER_BORDER_CLASS,
@@ -778,7 +793,7 @@ export function EventDetailRecurrence<
                     />
                   ) : (
                     <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>
-                      Repeat
+                      {t("Repeat")}
                     </span>
                   )}
                 </span>
@@ -812,7 +827,7 @@ export function EventDetailRecurrence<
                   onClick={() => applyRule(null)}
                 >
                   <RefreshCwOff className="absolute left-2.5 size-3.5 text-calendar-menu-foreground opacity-80" />
-                  Does not repeat
+                  {t("Does not repeat")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-calendar-menu-border" />
               </>
@@ -856,7 +871,7 @@ export function EventDetailRecurrence<
                 setCustomOpen(true);
               }}
             >
-              Custom…
+              {t("Custom…")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -864,13 +879,13 @@ export function EventDetailRecurrence<
         {repeats && (
           <div className="ml-[9px] flex shrink-0 items-center">
             <SeriesButton
-              label="Go to previous event in this series"
+              label={t("Go to previous event in this series")}
               onClick={onPrevious}
             >
               <ChevronLeft className="size-4" />
             </SeriesButton>
             <SeriesButton
-              label="Go to next event in this series"
+              label={t("Go to next event in this series")}
               onClick={onNext}
             >
               <ChevronRight className="size-4" />

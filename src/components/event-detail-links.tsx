@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -363,6 +365,7 @@ function LinkTooltip({
   onMouseLeave,
   onFocusLeave,
 }: LinkTooltipProps) {
+  const { t } = useCalendarI18n();
   const [layerElement, setLayerElement] = React.useState<HTMLElement | null>(
     null,
   );
@@ -432,7 +435,7 @@ function LinkTooltip({
       <span className="truncate">{url}</span>
       <button
         type="button"
-        aria-label={isCopied ? "Link copied" : "Copy link"}
+        aria-label={t(isCopied ? "Link copied" : "Copy link")}
         onClick={copyUrl}
         onKeyDown={handleCopyKeyDown}
         onBlur={handleCopyBlur}
@@ -471,6 +474,7 @@ interface LinkRowProps {
  * An address that isn't a web page shows as text that opens nothing.
  */
 function LinkRow({ url, label, onRemove, isFromDescription }: LinkRowProps) {
+  const { t } = useCalendarI18n();
   const href = safeHref(url);
 
   const [rowElement, setRowElement] = React.useState<HTMLElement | null>(null);
@@ -575,14 +579,14 @@ function LinkRow({ url, label, onRemove, isFromDescription }: LinkRowProps) {
       >
         {isFromDescription && (
           <HelpTooltipIcon
-            label="Linked in event description"
+            label={t("Linked in event description")}
             onHoverChange={setIsHelpHovered}
           />
         )}
         {!isFromDescription && onRemove && (
           <button
             type="button"
-            aria-label={`Remove ${label}`}
+            aria-label={t("Remove {name}", { name: label })}
             onClick={onRemove}
             className={cn(
               "-mr-1.5 flex size-6 items-center justify-center",
@@ -624,6 +628,7 @@ interface AttachmentRowProps {
  * a web page or an object URL shows its name only.
  */
 function AttachmentRow({ attachment, onRemove }: AttachmentRowProps) {
+  const { t } = useCalendarI18n();
   const href = safeHref(attachment.url, ATTACHMENT_PROTOCOLS);
 
   return (
@@ -655,7 +660,7 @@ function AttachmentRow({ attachment, onRemove }: AttachmentRowProps) {
       {onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${attachment.name}`}
+          aria-label={t("Remove {name}", { name: attachment.name })}
           onClick={onRemove}
           className={cn(
             "-mr-1.5 ml-auto flex size-6 shrink-0 items-center justify-center",
@@ -697,6 +702,7 @@ function AddLinkMenu({
   onActiveIndexChange,
   onChoose,
 }: AddLinkMenuProps) {
+  const { t } = useCalendarI18n();
   const { refs, floatingStyles } = useFloating({
     open: true,
     placement: "left-start",
@@ -751,7 +757,7 @@ function AddLinkMenu({
         isLinkMenu ? "w-[260px]" : "w-60",
       )}
     >
-      <div id={id} role="listbox" aria-label="Add links and attachments">
+      <div id={id} role="listbox" aria-label={t("Add links and attachments")}>
         {options.map((option, index) => (
           <div
             key={option.kind}
@@ -775,9 +781,9 @@ function AddLinkMenu({
               <>
                 <Paperclip className="mt-px size-4 shrink-0" />
                 <span className="flex flex-col gap-[3px]">
-                  <span>Attach file</span>
+                  <span>{t("Attach file")}</span>
                   <span className="text-calendar-menu-muted-foreground">
-                    Upload from your computer
+                    {t("Upload from your computer")}
                   </span>
                 </span>
               </>
@@ -806,6 +812,7 @@ interface AddLinkRowProps {
  * Text that isn't a link is dropped. Escape closes the menu, then the input.
  */
 function AddLinkRow({ hasIcon, onAddLink, onAttachFiles }: AddLinkRowProps) {
+  const { t } = useCalendarI18n();
   const menuId = React.useId();
 
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -963,8 +970,8 @@ function AddLinkRow({ hasIcon, onAddLink, onAttachFiles }: AddLinkRowProps) {
           <input
             ref={inputRef}
             value={text}
-            placeholder="Paste link..."
-            aria-label="Paste link"
+            placeholder={t("Paste link...")}
+            aria-label={t("Paste link")}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={isMenuShown}
@@ -993,7 +1000,7 @@ function AddLinkRow({ hasIcon, onAddLink, onAttachFiles }: AddLinkRowProps) {
         >
           {icon}
           <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>
-            {hasJustAdded ? "Paste link..." : "Add links and attachments"}
+            {t(hasJustAdded ? "Paste link..." : "Add links and attachments")}
           </span>
         </button>
       )}
@@ -1012,7 +1019,7 @@ function AddLinkRow({ hasIcon, onAddLink, onAttachFiles }: AddLinkRowProps) {
         type="file"
         multiple
         hidden
-        aria-label="Attach file"
+        aria-label={t("Attach file")}
         onChange={handleFilesPicked}
       />
     </>
@@ -1028,6 +1035,7 @@ function AddLinkRow({ hasIcon, onAddLink, onAttachFiles }: AddLinkRowProps) {
 export function EventDetailLinks<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const links = React.useMemo(() => event.links ?? [], [event.links]);
   const attachments = React.useMemo(
     () => event.attachments ?? [],
@@ -1090,7 +1098,7 @@ export function EventDetailLinks<
       <EventDetailSection name="links">
         <EventDetailPlaceholderRow
           icon={Link}
-          label="Add links and attachments"
+          label={t("Add links and attachments")}
         />
       </EventDetailSection>
     );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -97,8 +99,9 @@ function fitToText(textarea: HTMLTextAreaElement) {
  * muted "Description" when there's none
  */
 function DescriptionText({ description }: { description: string }) {
+  const { t } = useCalendarI18n();
   if (!description) {
-    return <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>Description</span>;
+    return <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t("Description")}</span>;
   }
 
   return (
@@ -133,6 +136,7 @@ function DescriptionText({ description }: { description: string }) {
 export function EventDetailDescription<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const description = event.description ?? "";
 
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -255,8 +259,8 @@ export function EventDetailDescription<
           ref={textareaRef}
           rows={DESCRIPTION_MIN_LINES}
           value={text}
-          placeholder="Description"
-          aria-label="Description"
+          placeholder={t("Description")}
+          aria-label={t("Description")}
           onChange={handleChange}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
@@ -286,7 +290,7 @@ export function EventDetailDescription<
       <div
         role="textbox"
         aria-multiline
-        aria-label="Description"
+        aria-label={t("Description")}
         tabIndex={0}
         onPointerDown={handleBoxPointerDown}
         onFocus={handleBoxFocus}

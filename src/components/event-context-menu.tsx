@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -161,6 +163,7 @@ export function EventContextMenu({
   onClose,
   onEventChange,
 }: EventContextMenuProps) {
+  const { t } = useCalendarI18n();
   const menuRef = React.useRef<HTMLDivElement>(null);
   const [adjustedPos, setAdjustedPos] = React.useState(position);
   const [ready, setReady] = React.useState(false);
@@ -269,7 +272,7 @@ export function EventContextMenu({
             trigger={
               <>
                 <Monitor className="size-3.5" />
-                Block on calendar
+                {t("Block on calendar")}
               </>
             }
           >
@@ -316,7 +319,7 @@ export function EventContextMenu({
         }
       >
         <SquareDashed className="size-3.5" />
-        Cut
+        {t("Cut")}
         <Shortcut>{EVENT_ACTION_KEYS.cut.label}</Shortcut>
       </MenuItem>
       <MenuItem
@@ -327,7 +330,7 @@ export function EventContextMenu({
         }
       >
         <TabletSmartphone className="size-3.5" />
-        Copy
+        {t("Copy")}
         <Shortcut>{EVENT_ACTION_KEYS.copy.label}</Shortcut>
       </MenuItem>
       <MenuItem
@@ -340,7 +343,7 @@ export function EventContextMenu({
         }
       >
         <Copy className="size-3.5" />
-        Duplicate
+        {t("Duplicate")}
         <Shortcut>{EVENT_ACTION_KEYS.duplicate.label}</Shortcut>
       </MenuItem>
 
@@ -355,7 +358,7 @@ export function EventContextMenu({
         className="text-calendar-danger hover:!bg-calendar-danger hover:!text-calendar-danger-foreground focus:!bg-calendar-danger focus:!text-calendar-danger-foreground [&:hover>svg]:!text-calendar-danger-foreground [&:focus>svg]:!text-calendar-danger-foreground [&:hover>.ml-auto]:!text-calendar-danger-foreground [&:focus>.ml-auto]:!text-calendar-danger-foreground"
       >
         <Trash2 className="size-3.5 text-calendar-danger" />
-        Delete
+        {t("Delete")}
         <Shortcut>{EVENT_ACTION_KEYS.delete.label}</Shortcut>
       </MenuItem>
     </div>,

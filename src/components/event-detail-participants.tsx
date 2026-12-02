@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import {
   ArrowLeft,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import type { CalendarI18n } from "@/lib/calendar-locale";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -159,10 +162,10 @@ function matchesContact(contact: EventContact, query: string): boolean {
 }
 
 /** Second line of a room: where it is and how many it seats */
-function describeRoom(room: EventRoom): string | undefined {
+function describeRoom(room: EventRoom, t: CalendarI18n["t"]): string | undefined {
   const parts = [
     room.location,
-    room.capacity ? `${room.capacity} seats` : undefined,
+    room.capacity ? t("{count} seats", { count: room.capacity }) : undefined,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
@@ -179,6 +182,7 @@ interface ParticipantAvatarProps {
  * their answer (Notion: 20px, green check when accepted)
  */
 function ParticipantAvatar({ participant }: ParticipantAvatarProps) {
+  const { t } = useCalendarI18n();
   const response = participant.response ?? "needs-action";
   const badge = response === "needs-action" ? null : RESPONSE_BADGES[response];
 
@@ -194,7 +198,7 @@ function ParticipantAvatar({ participant }: ParticipantAvatarProps) {
       {badge && (
         <span
           role="img"
-          aria-label={badge.label}
+          aria-label={t(badge.label)}
           className={cn(
             "absolute -right-[3px] -bottom-[3px] flex size-[11px] items-center justify-center rounded-full ring-[1.5px] ring-background",
             badge.className,
@@ -227,6 +231,7 @@ function ParticipantActions({
   onToggleOptional,
   onRemove,
 }: ParticipantRowProps) {
+  const { t } = useCalendarI18n();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const label = participant.name ?? participant.email;
 
@@ -239,8 +244,8 @@ function ParticipantActions({
     >
       <button
         type="button"
-        aria-label={`Copy ${participant.email}`}
-        title="Copy email"
+        aria-label={t("Copy {value}", { value: participant.email })}
+        title={t("Copy email")}
         className={ACTION_BUTTON_CLASS}
         onClick={() => void navigator.clipboard?.writeText(participant.email)}
       >
@@ -251,7 +256,7 @@ function ParticipantActions({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={`More actions for ${label}`}
+              aria-label={t("More actions for {name}", { name: label })}
               className={ACTION_BUTTON_CLASS}
             >
               <MoreHorizontal className="size-4" />
@@ -269,7 +274,7 @@ function ParticipantActions({
             >
               <a href={getMailtoHref(participant.email)}>
                 <Mail className="size-4" />
-                Send email
+                {t("Send email")}
               </a>
             </DropdownMenuItem>
             {!participant.organizer && (
@@ -280,7 +285,7 @@ function ParticipantActions({
                   onClick={onToggleOptional}
                 >
                   <User className="size-4" />
-                  {participant.optional ? "Mark required" : "Mark optional"}
+                  {t(participant.optional ? "Mark required" : "Mark optional")}
                 </DropdownMenuItem>
               </>
             )}
@@ -290,7 +295,7 @@ function ParticipantActions({
                 onClick={onRemove}
               >
                 <X className="size-4 text-calendar-danger" />
-                Remove
+                {t("Remove")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -309,6 +314,7 @@ function ParticipantRow({
   onToggleOptional,
   onRemove,
 }: ParticipantRowProps) {
+  const { t } = useCalendarI18n();
   const role = getRoleLabel(participant);
 
   return (
@@ -329,7 +335,7 @@ function ParticipantRow({
         >
           {participant.name ?? participant.email}
         </span>
-        {role && <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{role}</span>}
+        {role && <span className={EVENT_DETAIL_PLACEHOLDER_CLASS}>{t(role)}</span>}
       </div>
       <ParticipantActions
         participant={participant}
@@ -353,7 +359,8 @@ interface RoomRowProps {
  * A booked room: a door on a gray square, its name, and where it is
  */
 function RoomRow({ room, onRemove }: RoomRowProps) {
-  const description = describeRoom(room);
+  const { t } = useCalendarI18n();
+  const description = describeRoom(room, t);
 
   return (
     <div
@@ -384,8 +391,8 @@ function RoomRow({ room, onRemove }: RoomRowProps) {
       {onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${room.name}`}
-          title="Remove"
+          aria-label={t("Remove {name}", { name: room.name })}
+          title={t("Remove")}
           className={cn(
             "opacity-0 group-hover/participant:opacity-100 focus-visible:opacity-100",
             ACTION_BUTTON_CLASS,
@@ -413,6 +420,7 @@ function RoomRow({ room, onRemove }: RoomRowProps) {
 export function EventDetailParticipants<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { contacts, rooms: availableRooms } = useCalendarConfig();
   const participants = React.useMemo(
     () => event.participants ?? [],
@@ -615,7 +623,7 @@ export function EventDetailParticipants<
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-label={hasPeople ? ADD_PLACEHOLDER : EMPTY_PLACEHOLDER}
+          aria-label={t(hasPeople ? ADD_PLACEHOLDER : EMPTY_PLACEHOLDER)}
           aria-autocomplete="list"
           aria-expanded={listOpen}
           aria-controls={listOpen ? listId : undefined}
@@ -624,7 +632,7 @@ export function EventDetailParticipants<
           }
           data-testid="event-participants-input"
           value={query}
-          placeholder={hasPeople ? ADD_PLACEHOLDER : EMPTY_PLACEHOLDER}
+          placeholder={t(hasPeople ? ADD_PLACEHOLDER : EMPTY_PLACEHOLDER)}
           readOnly={!canEdit}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -672,7 +680,7 @@ export function EventDetailParticipants<
       {listOpen && (
         <EventDetailSuggestions
           id={listId}
-          label={showRooms ? "Rooms and resources" : "Suggested participants"}
+          label={t(showRooms ? "Rooms and resources" : "Suggested participants")}
           anchorRef={boxRef}
           width={SUGGESTIONS_WIDTH}
           footer={
@@ -721,18 +729,19 @@ interface RoomsToggleContentProps {
 
 /** The footer option: "View rooms and resources", or back to people */
 function RoomsToggleContent({ showRooms }: RoomsToggleContentProps) {
+  const { t } = useCalendarI18n();
   const iconClass = cn("size-4", EVENT_DETAIL_MENU_SECONDARY_CLASS);
   if (showRooms) {
     return (
       <span className="flex items-center gap-2">
         <ArrowLeft className={iconClass} />
-        Back to people
+        {t("Back to people")}
       </span>
     );
   }
   return (
     <>
-      View rooms and resources
+      {t("View rooms and resources")}
       <ArrowRight className={iconClass} />
     </>
   );
@@ -755,8 +764,9 @@ function ParticipantOptionContent({
   option,
   query,
 }: ParticipantOptionContentProps) {
+  const { t } = useCalendarI18n();
   if (option.kind === "room") {
-    const description = describeRoom(option.room);
+    const description = describeRoom(option.room, t);
     return (
       <>
         <DoorOpen
@@ -794,7 +804,7 @@ function ParticipantOptionContent({
       </span>
       {contact.recent && (
         <History
-          aria-label="Recent"
+          aria-label={t("Recent")}
           className={cn("size-4 shrink-0", EVENT_DETAIL_MENU_SECONDARY_CLASS)}
         />
       )}

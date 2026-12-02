@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import {
   Check,
@@ -147,6 +149,7 @@ function ConferencingMenuContent({
   onPreview,
   onClose,
 }: ConferencingMenuContentProps) {
+  const { t } = useCalendarI18n();
   return (
     <DropdownMenuContent
       align="start"
@@ -165,7 +168,7 @@ function ConferencingMenuContent({
           >
             <span className="w-4 shrink-0" />
             <VideoOff className="size-4 text-current" />
-            No conferencing
+            {t("No conferencing")}
           </DropdownMenuItem>
           {providers.length > 0 && (
             <DropdownMenuSeparator className="bg-calendar-menu-border" />
@@ -214,6 +217,7 @@ function ConferencingMenuContent({
 export function EventDetailConferencing<
   TEvent extends DetailedCalendarEvent = DetailedCalendarEvent,
 >({ event, onEventChange }: EventDetailSectionProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const { conferenceProviders: providers } = useCalendarConfig();
   const conference = event.conference;
   const sectionRef = React.useRef<HTMLDivElement>(null);
@@ -350,7 +354,7 @@ export function EventDetailConferencing<
                 href={shownCall.url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Join ${callLabel}`}
+                aria-label={t("Join {name}", { name: callLabel })}
                 data-testid="event-conference-join"
                 className="flex shrink-0 items-center gap-[11px] outline-none"
               >
@@ -371,8 +375,8 @@ export function EventDetailConferencing<
               )}
               <button
                 type="button"
-                aria-label={copied ? "Link copied" : "Copy link"}
-                title={copied ? "Copied" : "Copy link"}
+                aria-label={t(copied ? "Link copied" : "Copy link")}
+                title={t(copied ? "Copied" : "Copy link")}
                 className={cn(
                   "hidden size-5 shrink-0 items-center justify-center rounded-sm group-focus-within/conferencing:flex group-hover/conferencing:flex",
                   (menuOpen || copied) && "flex",
@@ -391,7 +395,7 @@ export function EventDetailConferencing<
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    aria-label="Change conferencing"
+                    aria-label={t("Change conferencing")}
                     className={cn(
                       "hidden size-5 shrink-0 items-center justify-center group-focus-within/conferencing:flex group-hover/conferencing:flex",
                       menuOpen && "flex",
@@ -411,7 +415,7 @@ export function EventDetailConferencing<
                 aria-busy={pendingOption ? true : undefined}
                 aria-label={
                   pendingOption
-                    ? `Creating ${pendingOption.label} call`
+                    ? t("Creating {name} call", { name: pendingOption.label })
                     : undefined
                 }
                 data-testid="event-conferencing-trigger"
@@ -431,7 +435,7 @@ export function EventDetailConferencing<
                       : EVENT_DETAIL_PLACEHOLDER_CLASS,
                   )}
                 >
-                  {shown ? shown.label : "Conferencing"}
+                  {shown ? shown.label : t("Conferencing")}
                 </span>
                 {pendingOption ? (
                   <LoaderCircle

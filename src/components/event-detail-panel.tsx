@@ -1,5 +1,7 @@
 "use client";
 
+import { useCalendarI18n } from "./calendar-i18n";
+
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import {
@@ -233,6 +235,7 @@ const KIND_MENU_ITEM_CLASS =
   "group/item text-xs text-calendar-menu-foreground focus:bg-calendar-menu-accent focus:text-calendar-menu-accent-foreground";
 
 function EventDetailOptionsRow({ onExpand }: { onExpand: () => void }) {
+  const { t } = useCalendarI18n();
   const labelClass = cn(
     EVENT_DETAIL_PLACEHOLDER_CLASS,
     "group-hover/options:text-calendar-detail-secondary/65",
@@ -249,9 +252,9 @@ function EventDetailOptionsRow({ onExpand }: { onExpand: () => void }) {
         className="group/options flex h-[31px] cursor-default items-center gap-[18px] rounded-md px-[9px] hover:bg-calendar-detail-focus"
         onClick={onExpand}
       >
-        <span className={labelClass}>All-day</span>
-        <span className={labelClass}>Time zone</span>
-        <span className={labelClass}>Repeat</span>
+        <span className={labelClass}>{t("All-day")}</span>
+        <span className={labelClass}>{t("Time zone")}</span>
+        <span className={labelClass}>{t("Repeat")}</span>
       </div>
     </div>
   );
@@ -280,6 +283,7 @@ export function EventDetailPanel<
   autoFocusTitle,
   onTitleAutoFocused,
 }: EventDetailPanelProps<TEvent>) {
+  const { t } = useCalendarI18n();
   const kind = event.kind ?? "event";
   const [kindMenuOpen, setKindMenuOpen] = React.useState(false);
   const [hoveredOther, setHoveredOther] = React.useState(false);
@@ -440,7 +444,7 @@ export function EventDetailPanel<
                   "bg-calendar-menu text-calendar-menu-foreground",
               )}
             >
-              {EVENT_KIND_LABELS[kind]}
+              {t(EVENT_KIND_LABELS[kind])}
               <ChevronDown
                 className={cn(
                   "size-4",
@@ -470,8 +474,10 @@ export function EventDetailPanel<
               onMouseEnter={() => setHoveredOther(false)}
             >
               <Check className="size-3.5" />
-              <span className="flex-1">{EVENT_KIND_LABELS[kind]}</span>
-              <EventKindHelpIcon tooltip={EVENT_KIND_TOOLTIPS[kind]} />
+              <span className="flex-1">{t(EVENT_KIND_LABELS[kind])}</span>
+              <EventKindHelpIcon
+                tooltip={EVENT_KIND_TOOLTIPS[kind] && t(EVENT_KIND_TOOLTIPS[kind])}
+              />
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-calendar-menu-border" />
             {otherKinds.map((other) => (
@@ -481,8 +487,10 @@ export function EventDetailPanel<
                 onClick={() => selectKind(other)}
                 onMouseEnter={() => setHoveredOther(true)}
               >
-                <span className="flex-1">{EVENT_KIND_LABELS[other]}</span>
-                <EventKindHelpIcon tooltip={EVENT_KIND_TOOLTIPS[other]} />
+                <span className="flex-1">{t(EVENT_KIND_LABELS[other])}</span>
+                <EventKindHelpIcon
+                  tooltip={EVENT_KIND_TOOLTIPS[other] && t(EVENT_KIND_TOOLTIPS[other])}
+                />
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -495,7 +503,7 @@ export function EventDetailPanel<
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="More actions"
+                  aria-label={t("More actions")}
                   className={cn(
                     "size-7",
                     EVENT_DETAIL_ICON_BUTTON_CLASS,
@@ -518,7 +526,7 @@ export function EventDetailPanel<
                   onClick={onCut}
                 >
                   <SquareDashed className="size-3.5" />
-                  Cut
+                  {t("Cut")}
                   <DropdownMenuShortcut
                     aria-hidden
                     className={EVENT_DETAIL_MENU_SHORTCUT_CLASS}
@@ -533,7 +541,7 @@ export function EventDetailPanel<
                   onClick={onCopy}
                 >
                   <TabletSmartphone className="size-3.5" />
-                  Copy
+                  {t("Copy")}
                   <DropdownMenuShortcut
                     aria-hidden
                     className={EVENT_DETAIL_MENU_SHORTCUT_CLASS}
@@ -548,7 +556,7 @@ export function EventDetailPanel<
                   onClick={onDuplicate}
                 >
                   <Copy className="size-3.5" />
-                  Duplicate
+                  {t("Duplicate")}
                   <DropdownMenuShortcut
                     aria-hidden
                     className={EVENT_DETAIL_MENU_SHORTCUT_CLASS}
@@ -567,7 +575,7 @@ export function EventDetailPanel<
                   onClick={onDelete}
                 >
                   <Trash2 className="size-3.5 text-calendar-danger" />
-                  Delete
+                  {t("Delete")}
                   <DropdownMenuShortcut
                     aria-hidden
                     className={cn(
@@ -591,7 +599,7 @@ export function EventDetailPanel<
           ref={titleRef}
           {...title.inputProps}
           type="text"
-          placeholder="Title"
+          placeholder={t("Title")}
           // The details popover finds the title by this: a draft's title
           // takes Escape before the popover does
           data-event-title=""
