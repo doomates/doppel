@@ -6,6 +6,8 @@ import { RootProvider } from "fumadocs-ui/provider/next";
 
 import { DocsAnnouncement } from "@/components/docs/docs-announcement";
 import { source } from "@/lib/source";
+import { SiteDocument } from "../site-document";
+import { getSiteMetadata } from "../site-metadata";
 
 import "./docs.css";
 
@@ -19,9 +21,10 @@ interface DocsRootLayoutProps {
   children: ReactNode;
 }
 
+export const metadata = getSiteMetadata("en-US");
+
 export default function DocsRootLayout({ children }: DocsRootLayoutProps) {
-  return (
-    // The app's ThemeProvider (src/app/layout.tsx) already owns dark mode.
+  const docs = (
     <RootProvider theme={{ enabled: false }}>
       <DocsAnnouncement />
       <DocsLayout
@@ -57,4 +60,5 @@ export default function DocsRootLayout({ children }: DocsRootLayoutProps) {
       </DocsLayout>
     </RootProvider>
   );
+  return <SiteDocument language="en">{docs}</SiteDocument>;
 }

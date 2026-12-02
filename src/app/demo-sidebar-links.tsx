@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BookOpen, Github } from "lucide-react";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -15,10 +16,10 @@ const REPOSITORY_URL = "https://github.com/vmnog/calendarcn";
 
 /**
  * The demo's docs and GitHub buttons, in the calendar sidebar's footer
- * before the theme toggle. A Next.js `Link` keeps the docs a client-side
- * navigation away.
+ * before the theme toggle.
  */
 export function DemoSidebarLinks() {
+  const { t } = useCalendarI18n();
   return (
     <>
       <Tooltip>
@@ -31,11 +32,11 @@ export function DemoSidebarLinks() {
           >
             <Link href="/docs">
               <BookOpen className="size-4" />
-              <span className="sr-only">Documentation</span>
+              <span className="sr-only">{t("Documentation")}</span>
             </Link>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="top">Go to docs</TooltipContent>
+        <TooltipContent side="top">{t("Go to docs")}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -47,11 +48,11 @@ export function DemoSidebarLinks() {
           >
             <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
               <Github className="size-4" />
-              <span className="sr-only">GitHub repository</span>
+              <span className="sr-only">{t("GitHub repository")}</span>
             </a>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="top">Go to repo</TooltipContent>
+        <TooltipContent side="top">{t("Go to repo")}</TooltipContent>
       </Tooltip>
     </>
   );

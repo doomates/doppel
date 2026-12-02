@@ -8,6 +8,8 @@ import {
   isFramedExample,
   renderExample,
 } from "@/components/docs/examples";
+import { createCalendarI18n } from "@/lib/calendar-locale";
+import { getSiteLanguage } from "../../site-language";
 
 interface ExampleFramePageProps {
   params: Promise<{ name: string }>;
@@ -21,10 +23,13 @@ export function generateStaticParams() {
 }
 
 /** The docs page that frames it is the one to find, not the frame's content */
-export const metadata: Metadata = {
-  title: "Example - CalendarCN",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = createCalendarI18n(await getSiteLanguage());
+  return {
+    title: t("Example - CalendarCN"),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * One docs example alone on a page, for `ComponentPreview` to show in an
