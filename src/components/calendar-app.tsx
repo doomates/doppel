@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 import { useTheme } from "next-themes";
 
@@ -95,6 +96,7 @@ type CalendarAppShellOptions = Pick<
   CalendarAppProps,
   | "scrollToHour"
   | "headerActions"
+  | "headerActionsOnCompact"
   | "sidebarFooterActions"
   | "exportFileName"
   | "exportCalendarName"
@@ -192,6 +194,7 @@ function CalendarAppState({
   onEventsImport,
   scrollToHour,
   headerActions,
+  headerActionsOnCompact,
   sidebarFooterActions,
   exportFileName,
   exportCalendarName,
@@ -326,6 +329,7 @@ function CalendarAppState({
           onHiddenCalendarIdsChange={setHiddenCalendarIds}
           scrollToHour={scrollToHour}
           headerActions={headerActions}
+          headerActionsOnCompact={headerActionsOnCompact}
           sidebarFooterActions={sidebarFooterActions}
           exportFileName={exportFileName}
           exportCalendarName={exportCalendarName}
@@ -360,6 +364,7 @@ function CalendarAppShell({
   onHiddenCalendarIdsChange,
   scrollToHour = DEFAULT_SCROLL_HOUR,
   headerActions,
+  headerActionsOnCompact,
   sidebarFooterActions,
   exportFileName = DEFAULT_EXPORT_FILE_NAME,
   exportCalendarName,
@@ -370,6 +375,7 @@ function CalendarAppShell({
   showComingSoon = false,
   shortcuts = true,
 }: CalendarAppShellProps) {
+  const { t } = useCalendarI18n();
   const { theme, setTheme } = useTheme();
   const {
     toggleSidebar,
@@ -662,7 +668,7 @@ function CalendarAppShell({
         ref={icsInputRef}
         type="file"
         accept={ICS_FILE_TYPES}
-        aria-label="Import .ics file"
+        aria-label={t("Import .ics file")}
         className="hidden"
         onChange={handleIcsFileChange}
       />
@@ -671,7 +677,7 @@ function CalendarAppShell({
           ref={icsCalendarInputRef}
           type="file"
           accept={ICS_FILE_TYPES}
-          aria-label="Add an .ics file as a calendar"
+          aria-label={t("Add an .ics file as a calendar")}
           className="hidden"
           onChange={handleIcsCalendarFileChange}
         />
@@ -704,6 +710,7 @@ function CalendarAppShell({
           onToggleSidebar={toggleLeftSidebar}
           contextPanelOpen={rightSidebarOpen}
           onToggleContextPanel={toggleSidebar}
+          actionsOnCompact={headerActionsOnCompact}
         >
           {headerActions}
         </CalendarHeader>

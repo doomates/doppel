@@ -150,7 +150,7 @@ test("participants: invited, invalid and room addresses aren't offered as guests
 
   // A room's address finds the room, not a person
   await field.fill("atlas@example.com");
-  const options = page.getByRole("option");
+  const options = page.getByRole("listbox").getByRole("option");
   await expect(options).toHaveCount(1);
   await expect(options).toContainText("Atlas");
 });

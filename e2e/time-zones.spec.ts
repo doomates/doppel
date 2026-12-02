@@ -208,7 +208,10 @@ test("a zone travelled to can be kept as the primary one", async ({ page }) => {
   await pickTokyo(page);
 
   await zoneLabel(page, "GMT+9").click();
-  await expect(page.getByRole("option")).toHaveText([
+  const options = page
+    .locator('[data-slot="popover-content"]')
+    .getByRole("option");
+  await expect(options).toHaveText([
     "Add as primary time zone",
     "Add as secondary time zone",
     "Travel back homeesc",
@@ -239,7 +242,11 @@ test("a zone travelled to can be kept as the primary one", async ({ page }) => {
 test("the + adds a zone from a list searched by offset", async ({ page }) => {
   await grid(page).getByRole("button", { name: "Add time zone" }).click();
   await page.getByRole("textbox", { name: "Time zone" }).fill("+5:30");
-  await page.getByRole("option").first().click();
+  await page
+    .locator('[data-slot="popover-content"]')
+    .getByRole("option")
+    .first()
+    .click();
 
   await expect(zoneLabel(page, "GMT+5:30")).toBeVisible();
 });

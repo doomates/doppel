@@ -320,6 +320,8 @@ export type CalendarAppProps = CalendarProviderProps<DetailedCalendarEvent> & {
    * signed-in user's avatar
    */
   headerActions?: React.ReactNode;
+  /** Show `headerActions` in compact headers as well */
+  headerActionsOnCompact?: boolean;
   /** Buttons in the calendar sidebar's footer, before the theme toggle */
   sidebarFooterActions?: React.ReactNode;
   /**

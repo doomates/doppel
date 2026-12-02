@@ -21,6 +21,7 @@ export function getCalendarDayPickerLabels({
         : label;
     },
     labelGridcell: labelDate,
+    labelNav: () => t("Navigation bar"),
     labelMonthDropdown: () => t("Choose the Month"),
     labelYearDropdown: () => t("Choose the Year"),
     labelNext: () => t("Go to the Next Month"),

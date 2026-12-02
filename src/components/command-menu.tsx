@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarI18n } from "@/components/calendar-i18n";
 import * as React from "react";
 
 import { useToday } from "@/hooks/use-now";
@@ -38,11 +39,8 @@ import type {
 } from "@/components/week-view-types";
 
 /** Reusable "Soon" badge for unimplemented command items */
-const SOON_BADGE = (
-  <span className="bg-muted text-muted-foreground ml-auto rounded px-1.5 py-0.5 text-[10px] leading-none font-medium">
-    Soon
-  </span>
-);
+const SOON_BADGE_CLASS =
+  "bg-muted text-muted-foreground ml-auto rounded px-1.5 py-0.5 text-[10px] leading-none font-medium";
 
 /**
  * The menu's look, on the dialog: translucent and blurred in dark mode, and
@@ -217,6 +215,7 @@ export function CommandMenu({
   showComingSoon = false,
   timeZoneCommand,
 }: CommandMenuProps) {
+  const { t } = useCalendarI18n();
   const {
     goToToday,
     goToPrev,
@@ -584,25 +583,26 @@ export function CommandMenu({
         data-command-menu=""
         className={DIALOG_CLASS}
       >
-        <DialogTitle className="sr-only">Command Menu</DialogTitle>
+        <DialogTitle className="sr-only">{t("Command Menu")}</DialogTitle>
         <DialogDescription className="sr-only">
-          Search for a command to run...
+          {t("Search for a command to run...")}
         </DialogDescription>
         {/* Go to date's result and a zone list do their own filtering */}
         <Command
           className={COMMAND_CLASS}
+          label={t("Command Menu")}
           shouldFilter={zoneCommand === null && page === "commands"}
         >
           <CommandInput
             ref={inputRef}
             placeholder={
               zoneCommand
-                ? TIME_ZONE_COMMAND_LABELS[zoneCommand]
+                ? t(TIME_ZONE_COMMAND_LABELS[zoneCommand])
                 : choiceList
-                  ? CHOICE_LIST_LABELS[choiceList]
+                  ? t(CHOICE_LIST_LABELS[choiceList])
                   : page === "go-to-date"
-                    ? GO_TO_DATE_PLACEHOLDER
-                    : "Type a command..."
+                    ? t(GO_TO_DATE_PLACEHOLDER)
+                    : t("Type a command...")
             }
             value={query}
             onValueChange={setQuery}
@@ -617,16 +617,17 @@ export function CommandMenu({
               />
             )}
             {!zoneCommand && (page === "commands" || query.trim() !== "") && (
-              <CommandEmpty>No results found.</CommandEmpty>
+              <CommandEmpty>{t("No results found.")}</CommandEmpty>
             )}
             {choiceList === "week-start" &&
               WEEK_START_CHOICES.filter(({ day }) => day !== weekStartsOn).map(
                 ({ day, label }) => (
                   <CommandItem
-                    key={label}
+                    key={day}
+                    keywords={t(label) === label ? undefined : [label]}
                     onSelect={() => runCommand(() => setWeekStartsOn(day))}
                   >
-                    {label}
+                    {t(label)}
                   </CommandItem>
                 ),
               )}
@@ -648,17 +649,24 @@ export function CommandMenu({
               if (commands.length === 0) return null;
 
               return (
-                <CommandGroup key={group.heading} heading={group.heading}>
+                <CommandGroup key={group.heading} heading={t(group.heading)}>
                   {commands.map((command) => (
                     <CommandItem
                       key={command.label}
+                      keywords={
+                        t(command.label) === command.label
+                          ? undefined
+                          : [command.label]
+                      }
                       disabled={command.soon}
                       onSelect={
                         command.run ? () => selectCommand(command) : undefined
                       }
                     >
-                      {command.label}
-                      {command.soon && SOON_BADGE}
+                      {t(command.label)}
+                      {command.soon && (
+                        <span className={SOON_BADGE_CLASS}>{t("Soon")}</span>
+                      )}
                       {command.keys && (
                         <KbdGroup className="ml-auto">
                           {command.keys.map((key) => (
@@ -674,7 +682,7 @@ export function CommandMenu({
             {shownGroups.length > 0 &&
               onSearchEvents &&
               query.trim() !== "" && (
-                <CommandGroup heading="Search" forceMount>
+                <CommandGroup heading={t("Search")} forceMount>
                   <CommandItem
                     forceMount
                     value={`search-events-${query}`}
@@ -682,7 +690,7 @@ export function CommandMenu({
                       runCommandAfterClose(() => onSearchEvents(query.trim()))
                     }
                   >
-                    Search events for “{query.trim()}”
+                    {t("Search events for “{query}”", { query: query.trim() })}
                   </CommandItem>
                 </CommandGroup>
               )}
@@ -696,13 +704,14 @@ export function CommandMenu({
 
           <div className="border-t px-3 py-2 flex items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <span className="text-muted-foreground/70">↑↓</span> Navigate
+              <span className="text-muted-foreground/70">↑↓</span>{" "}
+              {t("Navigate")}
             </span>
             <span className="flex items-center gap-1">
-              <span className="text-muted-foreground/70">↵</span> Select
+              <span className="text-muted-foreground/70">↵</span> {t("Select")}
             </span>
             <span className="flex items-center gap-1">
-              <Kbd>esc</Kbd> Close
+              <Kbd>esc</Kbd> {t("Close")}
             </span>
           </div>
         </Command>
@@ -724,6 +733,7 @@ interface GoToDateResultProps {
  * reads as no date.
  */
 function GoToDateResult({ query, onSelect }: GoToDateResultProps) {
+  const { t } = useCalendarI18n();
   const { weekStartsOn } = useCalendar();
   const { locale, timeZone } = useCalendarConfig();
   const today = useToday(timeZone);
@@ -732,7 +742,7 @@ function GoToDateResult({ query, onSelect }: GoToDateResultProps) {
   if (!date) return null;
 
   return (
-    <CommandGroup heading="Go to date">
+    <CommandGroup heading={t("Go to date")}>
       <CommandItem value={query} onSelect={() => onSelect(date)}>
         {formatDateQueryResult(date, today, locale)}
       </CommandItem>
