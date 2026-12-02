@@ -55,6 +55,36 @@ export function MyCalendar({ events }: { events: CalendarEvent[] }) {
 
 Or compose your own: wrap `DayView`, `WeekView`, `MonthView`, `YearView`, `AgendaView` or `TimeGrid` in `CalendarProvider`. The [docs](https://calendarcn.xyz/docs) have a live example and the API reference for each component.
 
+### Language
+
+`Calendar`, `CalendarApp` and `CalendarProvider` accept `locale="zh-CN"` for Simplified Chinese. English (`en-US`) is the default. You can also pass a date-fns `Locale` object to control date formatting.
+
+```tsx
+import { Calendar } from "@/components/calendar";
+import {
+  CalendarI18nProvider,
+  useCalendarI18n,
+} from "@/components/calendar-i18n";
+
+function CalendarLabel() {
+  const { t } = useCalendarI18n();
+  return <p>{t("Calendar")}</p>;
+}
+
+export function ChineseCalendar() {
+  return (
+    <CalendarI18nProvider locale="zh-CN">
+      <CalendarLabel />
+      <div className="h-[600px]">
+        <Calendar />
+      </div>
+    </CalendarI18nProvider>
+  );
+}
+```
+
+`CalendarI18nProvider` also works without calendar state. To add a language to the installed source, add its translations in `lib/calendar-messages.ts`, preserving the English keys and named placeholders such as `{title}`. Register its language tag, date-fns locale and dictionary in `lib/calendar-locale.ts`.
+
 ## Development
 
 You'll need Node.js 22+ and pnpm 10+.

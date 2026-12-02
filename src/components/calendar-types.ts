@@ -1,6 +1,6 @@
 import type React from "react";
 import type { Locale } from "date-fns";
-import type { CalendarLocale } from "@/lib/calendar-locale";
+import type { CalendarLanguage, CalendarLocale } from "@/lib/calendar-locale";
 
 /**
  * Calendar view mode — "day" shows a single column, "week" shows 7 columns,
@@ -849,6 +849,8 @@ export interface EventHistoryEntry<
 > {
   action: EventHistoryAction;
   changes: EventHistoryChange<TEvent>[];
+  /** Language of stored event text when it has a data-source localizer. */
+  language?: CalendarLanguage;
   /** When it was recorded, in milliseconds since the epoch, to merge quick edits */
   time: number;
 }

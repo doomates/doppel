@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { enGB, enUS, zhCN } from "date-fns/locale";
 
+import { negotiateLanguage } from "@/app/(site)/site-language";
 import type { CalendarEvent } from "@/components/calendar-types";
 import { formatAvailabilityText } from "@/lib/availability";
 import { createCalendarI18n } from "@/lib/calendar-locale";
@@ -61,10 +62,23 @@ test("understands Chinese date queries and leaves English queries available", ()
   expect(formatCellDate(today)).toBe("2026-11-16");
 });
 
+test("negotiates language ranges without allowing wildcards to override explicit refusals", () => {
+  expect(negotiateLanguage("fr-FR, zh;q=0.8, en;q=0.6")).toBe("zh-CN");
+  expect(negotiateLanguage("zh-TW, en;q=0.5")).toBe("zh-CN");
+  expect(negotiateLanguage("*;q=0.8, zh-CN;q=0, en;q=0.5")).toBe("en-US");
+  expect(negotiateLanguage("en;q=0, *;q=1")).toBe("zh-CN");
+  expect(negotiateLanguage("en;q=0, *;q=0, zh-CN;q=0.5")).toBe("zh-CN");
+  expect(negotiateLanguage("zh;q=1, zh-CN;q=0")).toBe("en-US");
+  expect(negotiateLanguage("*;q=0")).toBe("en-US");
+});
+
 test("formats and reads local calendar dates, clock times and durations", () => {
   const format = (date: Date) => formatTime(date, 12, zhCN);
-  expect(formatTime(start, 12, zhCN)).toMatch(/^上午\s*9$/);
-  expect(formatTimeRange(start, end, 12, zhCN)).toMatch(/^上午\s*9.*10:30$/);
+  expect(formatTime(start, 12, zhCN)).toBe("上午9:00");
+  expect(formatTimeRange(start, end, 12, zhCN)).toBe("上午9:00–10:30");
+  expect(matchStartTimes(format(start), start, 12, format)[0].date).toEqual(
+    start,
+  );
   expect(formatTimeRange(start, end, 24, zhCN)).toBe("09:00–10:30");
   expect(parseDateInput(formatDateDisplay(today, zhCN), today, zhCN)).toEqual(
     today,

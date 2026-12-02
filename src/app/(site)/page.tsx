@@ -5,8 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { CalendarApp } from "@/components/calendar-app";
 import { useCalendarI18n } from "@/components/calendar-i18n";
+import {
+  CalendarEventLocalizerContext,
+  type CalendarEventLocalizer,
+} from "@/components/calendar-provider";
 import type {
   CalendarAccountHelpers,
+  CalendarEvent,
   DetailedCalendarEvent,
   NewEventRange,
   ViewSettings,
@@ -81,54 +86,83 @@ function createDemoEvent(range: NewEventRange): DetailedCalendarEvent {
 }
 
 /** Replaces authored sample text field by field, leaving calendar edits intact. */
-function translateDemoEvents(
-  events: DetailedCalendarEvent[],
-  sampleDate: Date,
-  previous: CalendarLanguage,
-  next: CalendarLanguage,
-): DetailedCalendarEvent[] {
-  const oldSamples = new Map(
-    generateMockEvents(sampleDate, previous).map((event) => [event.id, event]),
-  );
-  const newSamples = new Map(
-    generateMockEvents(sampleDate, next).map((event) => [event.id, event]),
-  );
-  return events.map((event) => {
-    const oldSample = oldSamples.get(event.id);
-    const newSample = newSamples.get(event.id);
+function localizeDemoEvent<TEvent extends DetailedCalendarEvent>(
+  event: TEvent,
+  oldSample: DetailedCalendarEvent,
+  newSample: DetailedCalendarEvent,
+): TEvent {
+  const title = event.title === oldSample.title ? newSample.title : event.title;
+  const description =
+    event.description === oldSample.description
+      ? newSample.description
+      : event.description;
+  const location =
+    event.location === oldSample.location ? newSample.location : event.location;
+  const rooms = event.rooms?.map((room) => {
+    const oldRoom = oldSample.rooms?.find(({ id }) => id === room.id);
+    const newRoom = newSample.rooms?.find(({ id }) => id === room.id);
+    if (!oldRoom || !newRoom) return room;
+    const name = room.name === oldRoom.name ? newRoom.name : room.name;
+    const location =
+      room.location === oldRoom.location ? newRoom.location : room.location;
+    return name === room.name && location === room.location
+      ? room
+      : { ...room, name, location };
+  });
+  if (
+    title === event.title &&
+    description === event.description &&
+    location === event.location &&
+    rooms?.every((room, i) => room === event.rooms?.[i]) !== false
+  ) {
+    return event;
+  }
+  return { ...event, title, description, location, rooms };
+}
+
+/** The calendar and its undo history use the same objects in each language. */
+function createDemoEventLocalizer(sampleDate: Date): CalendarEventLocalizer {
+  const samples = new Map<
+    CalendarLanguage,
+    Map<string, DetailedCalendarEvent>
+  >();
+  const copies = new WeakMap<
+    CalendarEvent,
+    Partial<Record<CalendarLanguage, CalendarEvent>>
+  >();
+  const sample = (language: CalendarLanguage, id: string) => {
+    let events = samples.get(language);
+    if (!events) {
+      events = new Map(
+        generateMockEvents(sampleDate, language).map((event) => [
+          event.id,
+          event,
+        ]),
+      );
+      samples.set(language, events);
+    }
+    return events.get(id);
+  };
+
+  return <TEvent extends CalendarEvent>(
+    event: TEvent,
+    previous: CalendarLanguage,
+    next: CalendarLanguage,
+  ): TEvent => {
+    if (previous === next) return event;
+    const cached = copies.get(event)?.[next];
+    if (cached) return cached as TEvent;
+
+    const oldSample = sample(previous, event.id);
+    const newSample = sample(next, event.id);
     if (!oldSample || !newSample) return event;
 
-    const title =
-      event.title === oldSample.title ? newSample.title : event.title;
-    const description =
-      event.description === oldSample.description
-        ? newSample.description
-        : event.description;
-    const location =
-      event.location === oldSample.location
-        ? newSample.location
-        : event.location;
-    const rooms = event.rooms?.map((room) => {
-      const oldRoom = oldSample.rooms?.find(({ id }) => id === room.id);
-      const newRoom = newSample.rooms?.find(({ id }) => id === room.id);
-      if (!oldRoom || !newRoom) return room;
-      const name = room.name === oldRoom.name ? newRoom.name : room.name;
-      const roomLocation =
-        room.location === oldRoom.location ? newRoom.location : room.location;
-      return name === room.name && roomLocation === room.location
-        ? room
-        : { ...room, name, location: roomLocation };
-    });
-    if (
-      title === event.title &&
-      description === event.description &&
-      location === event.location &&
-      rooms?.every((room, i) => room === event.rooms?.[i]) !== false
-    ) {
-      return event;
-    }
-    return { ...event, title, description, location, rooms };
-  });
+    const translated = localizeDemoEvent(event, oldSample, newSample);
+    const variants = { [previous]: event, [next]: translated };
+    copies.set(event, variants);
+    copies.set(translated, variants);
+    return translated;
+  };
 }
 
 /**
@@ -141,6 +175,9 @@ export default function Page() {
   const { language } = useCalendarI18n();
   // All sample data uses the same reference day throughout this visit.
   const [sampleDate] = React.useState(() => new Date());
+  const [localizeEvent] = React.useState(() =>
+    createDemoEventLocalizer(sampleDate),
+  );
   const [calendar, setCalendar] = React.useState(() => ({
     language,
     events: generateMockEvents(sampleDate, language),
@@ -148,11 +185,8 @@ export default function Page() {
   if (calendar.language !== language) {
     setCalendar({
       language,
-      events: translateDemoEvents(
-        calendar.events,
-        sampleDate,
-        calendar.language,
-        language,
+      events: calendar.events.map((event) =>
+        localizeEvent(event, calendar.language, language),
       ),
     });
   }
@@ -174,38 +208,40 @@ export default function Page() {
   );
 
   return (
-    <CalendarApp
-      events={calendar.events}
-      onEventsChange={handleEventsChange}
-      defaultViewSettings={DEMO_VIEW_SETTINGS}
-      calendars={calendars}
-      contacts={DEMO_CONTACTS}
-      contactEvents={contactEvents}
-      rooms={rooms}
-      conferenceProviders={DEMO_CONFERENCE_PROVIDERS}
-      locationSuggestions={locationSuggestions}
-      createEvent={createDemoEvent}
-      exportFileName={ICS_EXPORT_FILE_NAME}
-      exportCalendarName={ICS_CALENDAR_NAME}
-      settingsDialog
-      onAddCalendarAccount={addCalendarAccount}
-      onSupport={openSupport}
-      onAbout={() => router.push(ABOUT_PATH)}
-      showComingSoon
-      sidebarFooterActions={<DemoSidebarLinks />}
-      headerActionsOnCompact
-      headerActions={
-        <>
-          <LanguageSelect />
-          <Avatar className="hidden size-7 @xl/header:inline-flex">
-            <AvatarImage
-              src="https://github.com/vmnog.png"
-              alt="Victor Nogueira"
-            />
-            <AvatarFallback>VN</AvatarFallback>
-          </Avatar>
-        </>
-      }
-    />
+    <CalendarEventLocalizerContext.Provider value={localizeEvent}>
+      <CalendarApp
+        events={calendar.events}
+        onEventsChange={handleEventsChange}
+        defaultViewSettings={DEMO_VIEW_SETTINGS}
+        calendars={calendars}
+        contacts={DEMO_CONTACTS}
+        contactEvents={contactEvents}
+        rooms={rooms}
+        conferenceProviders={DEMO_CONFERENCE_PROVIDERS}
+        locationSuggestions={locationSuggestions}
+        createEvent={createDemoEvent}
+        exportFileName={ICS_EXPORT_FILE_NAME}
+        exportCalendarName={ICS_CALENDAR_NAME}
+        settingsDialog
+        onAddCalendarAccount={addCalendarAccount}
+        onSupport={openSupport}
+        onAbout={() => router.push(ABOUT_PATH)}
+        showComingSoon
+        sidebarFooterActions={<DemoSidebarLinks />}
+        headerActionsOnCompact
+        headerActions={
+          <>
+            <LanguageSelect />
+            <Avatar className="hidden size-7 @xl/header:inline-flex">
+              <AvatarImage
+                src="https://github.com/vmnog.png"
+                alt="Victor Nogueira"
+              />
+              <AvatarFallback>VN</AvatarFallback>
+            </Avatar>
+          </>
+        }
+      />
+    </CalendarEventLocalizerContext.Provider>
   );
 }

@@ -1,10 +1,14 @@
 "use client";
 
-import { useCalendarI18n } from "@/components/calendar-i18n";
+import {
+  CalendarI18nProvider,
+  useCalendarI18n,
+} from "@/components/calendar-i18n";
 import * as React from "react";
 import { useTheme } from "next-themes";
 
 import { cn } from "@/lib/utils";
+import { createCalendarI18n } from "@/lib/calendar-locale";
 import { useCalendarShortcuts } from "@/hooks/use-calendar-shortcuts";
 import { useControllableState } from "@/hooks/use-controllable-state";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -155,7 +159,10 @@ interface CalendarAppShellProps extends CalendarAppShellOptions {
  * phones the calendar sidebar does too. The eye beside a calendar in the
  * sidebar hides its events from every view.
  */
-export function CalendarApp({ className, ...props }: CalendarAppProps) {
+export function CalendarApp({ className, locale, ...props }: CalendarAppProps) {
+  const inherited = useCalendarI18n();
+  const { language } =
+    locale === undefined ? inherited : createCalendarI18n(locale);
   const isWideLayout = useMediaQuery(WIDE_LAYOUT_QUERY);
 
   // The context panel starts open where it sits inline (wide screens) and
@@ -168,14 +175,19 @@ export function CalendarApp({ className, ...props }: CalendarAppProps) {
   }
 
   return (
-    <SidebarProvider
-      className={cn("h-screen", className)}
-      style={{ "--sidebar-width": CONTEXT_PANEL_WIDTH } as React.CSSProperties}
-      open={contextPanelOpen}
-      onOpenChange={setContextPanelOpen}
-    >
-      <CalendarAppState {...props} isWideLayout={isWideLayout} />
-    </SidebarProvider>
+    <CalendarI18nProvider locale={locale}>
+      <SidebarProvider
+        lang={language}
+        className={cn("h-screen", className)}
+        style={
+          { "--sidebar-width": CONTEXT_PANEL_WIDTH } as React.CSSProperties
+        }
+        open={contextPanelOpen}
+        onOpenChange={setContextPanelOpen}
+      >
+        <CalendarAppState {...props} isWideLayout={isWideLayout} />
+      </SidebarProvider>
+    </CalendarI18nProvider>
   );
 }
 

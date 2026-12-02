@@ -186,6 +186,7 @@ export function recordEventHistory<TEvent extends CalendarEvent>(
     !edit ||
     !top ||
     !topEdit ||
+    top.language !== entry.language ||
     topEdit.after !== edit.before ||
     entry.time - top.time >= EVENT_HISTORY_MERGE_MS
   ) {
@@ -201,11 +202,10 @@ export function recordEventHistory<TEvent extends CalendarEvent>(
     return { past: rest, future: [] };
   }
   const merged: EventHistoryEntry<TEvent> = {
-    action: "edit",
+    ...entry,
     changes: [
       { before: topEdit.before, after: edit.after, index: topEdit.index },
     ],
-    time: entry.time,
   };
   return { past: [...rest, merged], future: [] };
 }

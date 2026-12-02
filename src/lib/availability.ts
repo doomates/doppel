@@ -90,7 +90,11 @@ function getDayPeriod(minutes: number, locale: Locale): string {
  * A time of day without its period: "11", "5:30" on a 12-hour clock, "09:00"
  * or "17:30" on a 24-hour clock. 1440 (the next midnight) reads as midnight.
  */
-function formatClockTime(minutes: number, hourCycle: HourCycle): string {
+function formatClockTime(
+  minutes: number,
+  hourCycle: HourCycle,
+  includeMinutes: boolean,
+): string {
   const time = minutes % MINUTES_PER_DAY;
   const hour = Math.floor(time / 60);
   const minute = time % 60;
@@ -99,7 +103,7 @@ function formatClockTime(minutes: number, hourCycle: HourCycle): string {
     return `${String(hour).padStart(2, "0")}:${paddedMinute}`;
   }
   const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
-  if (minute === 0) return String(hourOnClock);
+  if (!includeMinutes && minute === 0) return String(hourOnClock);
   return `${hourOnClock}:${paddedMinute}`;
 }
 
@@ -114,10 +118,11 @@ export function formatAvailabilityTimeRange(
   hourCycle: HourCycle,
   locale: Locale,
 ): string {
-  const { t } = createCalendarI18n(locale);
+  const { language, t } = createCalendarI18n(locale);
   const { startMinutes, endMinutes } = getRangeMinutes(range);
-  const start = formatClockTime(startMinutes, hourCycle);
-  const end = formatClockTime(endMinutes, hourCycle);
+  const includeMinutes = language === "zh-CN";
+  const start = formatClockTime(startMinutes, hourCycle, includeMinutes);
+  const end = formatClockTime(endMinutes, hourCycle, includeMinutes);
   if (hourCycle === 24) return `${start} - ${end}`;
 
   const startPeriod = getDayPeriod(startMinutes, locale);

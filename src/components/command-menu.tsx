@@ -215,7 +215,7 @@ export function CommandMenu({
   showComingSoon = false,
   timeZoneCommand,
 }: CommandMenuProps) {
-  const { t } = useCalendarI18n();
+  const { language, t } = useCalendarI18n();
   const {
     goToToday,
     goToPrev,
@@ -579,6 +579,7 @@ export function CommandMenu({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={contentRef}
+        lang={language}
         showCloseButton={false}
         data-command-menu=""
         className={DIALOG_CLASS}

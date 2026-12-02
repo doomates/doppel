@@ -1720,8 +1720,9 @@ export function formatTimeRange(
 
 /** 12-hour clock without the period, minutes only when set: "10", "2:45" */
 function formatHourAndMinutes(date: Date, locale: Locale): string {
-  if (date.getMinutes() === 0) return format(date, "h", { locale });
-  return format(date, "h:mm", { locale });
+  const compact =
+    date.getMinutes() === 0 && createCalendarI18n(locale).language !== "zh-CN";
+  return format(date, compact ? "h" : "h:mm", { locale });
 }
 
 /**
@@ -1740,8 +1741,9 @@ export function formatHourLabel(
 ): string {
   if (hourCycle === 24) return `${String(hour).padStart(2, "0")}:00`;
   const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
-  return createCalendarI18n(locale).t("{time} {period}", {
-    time: hourOnClock,
+  const { language, t } = createCalendarI18n(locale);
+  return t("{time} {period}", {
+    time: language === "zh-CN" ? `${hourOnClock}:00` : hourOnClock,
     period: getDayPeriod(hour, locale),
   });
 }

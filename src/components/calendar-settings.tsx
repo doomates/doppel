@@ -108,7 +108,7 @@ export function CalendarSettingsDialog({
   onHiddenCalendarIdsChange,
   onAddCalendarAccount,
 }: CalendarSettingsDialogProps) {
-  const { t } = useCalendarI18n();
+  const { language, t } = useCalendarI18n();
   const { calendars } = useCalendarConfig();
   const groups = React.useMemo(
     () => groupCalendarsByEmail(calendars),
@@ -130,6 +130,7 @@ export function CalendarSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        lang={language}
         showCloseButton={false}
         className="gap-0 overflow-hidden p-0 sm:max-w-[680px]"
         // The calendar's single-key shortcuts stay out while it's open;

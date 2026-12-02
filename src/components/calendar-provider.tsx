@@ -16,6 +16,7 @@ import { enUS } from "date-fns/locale";
 
 import { useControllableState } from "@/hooks/use-controllable-state";
 import { useToday } from "@/hooks/use-now";
+import type { CalendarLanguage } from "@/lib/calendar-locale";
 import { CalendarI18nProvider, useCalendarI18n } from "./calendar-i18n";
 import { EventTitleFocusProvider } from "./event-title-focus-context";
 import {
@@ -134,6 +135,16 @@ import type {
  * linting passing in projects that don't have them.
  */
 declare const process: { env: { NODE_ENV?: string } };
+
+export type CalendarEventLocalizer = <TEvent extends CalendarEvent>(
+  event: TEvent,
+  previous: CalendarLanguage,
+  next: CalendarLanguage,
+) => TEvent;
+
+/** For sources that reuse the same localized event objects in storage and history. */
+export const CalendarEventLocalizerContext =
+  React.createContext<CalendarEventLocalizer | null>(null);
 
 /** Title of a new event when no `createEvent` factory is given */
 const DEFAULT_NEW_EVENT_TITLE = "";
@@ -940,7 +951,9 @@ function CalendarStateProvider({
   renderEventDetails,
   children,
 }: CalendarStateProviderProps) {
-  const { locale, t } = useCalendarI18n();
+  const { language, locale, t } = useCalendarI18n();
+  const localizeEvent = React.useContext(CalendarEventLocalizerContext);
+  const historyLanguage = localizeEvent ? language : undefined;
   const [events, setEvents] = useControllableState({
     prop: eventsProp,
     defaultProp: defaultEvents ?? NO_EVENTS,
@@ -1344,11 +1357,16 @@ function CalendarStateProvider({
   /** Adds a step for `undo`: what one action just changed. Returns the step */
   const recordHistory = React.useCallback(
     (action: EventHistoryAction, changes: EventHistoryChange[]) => {
-      const entry: EventHistoryEntry = { action, changes, time: Date.now() };
+      const entry: EventHistoryEntry = {
+        action,
+        changes,
+        time: Date.now(),
+        language: historyLanguage,
+      };
       setHistory((prev) => recordEventHistory(prev, entry));
       return entry;
     },
-    [],
+    [historyLanguage],
   );
 
   /**
@@ -1702,7 +1720,12 @@ function CalendarStateProvider({
           Date.now(),
           (top?.time ?? 0) + EVENT_HISTORY_MERGE_MS,
         );
-        return recordEventHistory(prev, { action: "edit", changes, time });
+        return recordEventHistory(prev, {
+          action: "edit",
+          changes,
+          time,
+          language: historyLanguage,
+        });
       });
       // The date stays selected under the id it is drawn with now
       setSelectedEventId((prev) => (prev === before.id ? occurrenceId : prev));
@@ -1722,6 +1745,7 @@ function CalendarStateProvider({
       announce,
       openNotice,
       displayTimeZone,
+      historyLanguage,
       t,
     ],
   );
@@ -2441,6 +2465,22 @@ function CalendarStateProvider({
     [selectEvent],
   );
 
+  const localizeHistoryEntry = React.useCallback(
+    (entry: EventHistoryEntry): EventHistoryEntry => {
+      const previous = entry.language;
+      if (!localizeEvent || !previous || previous === language) return entry;
+      return {
+        ...entry,
+        changes: entry.changes.map(({ before, after, index }) => ({
+          before: before && localizeEvent(before, previous, language),
+          after: after && localizeEvent(after, previous, language),
+          index,
+        })),
+      };
+    },
+    [language, localizeEvent],
+  );
+
   const undo = React.useCallback(() => {
     // A change waits: ask about it first; undo again once it is answered
     if (pendingSeriesChangeRef.current) {
@@ -2449,7 +2489,8 @@ function CalendarStateProvider({
     }
     const entry = history.past[history.past.length - 1];
     if (!entry) return;
-    const changes = invertEventChanges(entry.changes);
+    const localizedEntry = localizeHistoryEntry(entry);
+    const changes = invertEventChanges(localizedEntry.changes);
     if (!canApplyEventChanges(eventsRef.current, changes)) return;
     commitChanges(changes);
     setHistory({
@@ -2457,9 +2498,10 @@ function CalendarStateProvider({
       future: [...history.future, entry],
     });
     if (!selectGroupStep(entry, "undo")) selectChangedEvent(changes);
-    announce(describeHistoryStep(entry, "undo", locale));
+    announce(describeHistoryStep(localizedEntry, "undo", locale));
   }, [
     history,
+    localizeHistoryEntry,
     commitChanges,
     selectGroupStep,
     selectChangedEvent,
@@ -2475,16 +2517,20 @@ function CalendarStateProvider({
     }
     const entry = history.future[history.future.length - 1];
     if (!entry) return;
-    if (!canApplyEventChanges(eventsRef.current, entry.changes)) return;
-    commitChanges(entry.changes);
+    const localizedEntry = localizeHistoryEntry(entry);
+    if (!canApplyEventChanges(eventsRef.current, localizedEntry.changes))
+      return;
+    commitChanges(localizedEntry.changes);
     setHistory({
       past: [...history.past, entry],
       future: history.future.slice(0, -1),
     });
-    if (!selectGroupStep(entry, "redo")) selectChangedEvent(entry.changes);
-    announce(describeHistoryStep(entry, "redo", locale));
+    if (!selectGroupStep(entry, "redo"))
+      selectChangedEvent(localizedEntry.changes);
+    announce(describeHistoryStep(localizedEntry, "redo", locale));
   }, [
     history,
+    localizeHistoryEntry,
     commitChanges,
     selectGroupStep,
     selectChangedEvent,
@@ -2498,14 +2544,17 @@ function CalendarStateProvider({
   const canUndo = React.useMemo(() => {
     const entry = history.past[history.past.length - 1];
     if (!entry) return false;
-    return canApplyEventChanges(events, invertEventChanges(entry.changes));
-  }, [history, events]);
+    return canApplyEventChanges(
+      events,
+      invertEventChanges(localizeHistoryEntry(entry).changes),
+    );
+  }, [history, events, localizeHistoryEntry]);
 
   const canRedo = React.useMemo(() => {
     const entry = history.future[history.future.length - 1];
     if (!entry) return false;
-    return canApplyEventChanges(events, entry.changes);
-  }, [history, events]);
+    return canApplyEventChanges(events, localizeHistoryEntry(entry).changes);
+  }, [history, events, localizeHistoryEntry]);
 
   // Undo shows exactly while Cmd+Z would take the notice's step back: the
   // step is the latest (closed above otherwise) and still applies
